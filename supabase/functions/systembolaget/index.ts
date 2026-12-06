@@ -150,6 +150,41 @@ Deno.serve(async (req) => {
       if (ean.length >= 8 && b.data) await db.from("wine_cache").upsert({ ean, artnr: b.data.artnr ?? null, data: b.data, fetched_at: new Date().toISOString() });
       return json({ ok: true });
     }
+    if (b.action === "probe") {
+      // Felsökning: prova flera tänkbara sätt att slå upp en streckkod och rapportera vad som svarar.
+      const ean = String(b.ean ?? "").replace(/\D/g, "");
+      const E = "https://api-extern.systembolaget.se";
+      const urls = [
+        `${API}?size=3&textQuery=${ean}`,
+        `${API}?size=3&textQuery=0${ean}`,
+        `${API}?size=3&ean=${ean}`,
+        `${API}?size=3&gtin=${ean}`,
+        `${API}?size=3&barcode=${ean}`,
+        `${API}?size=3&eanCode=${ean}`,
+        `${E}/sb-api-ecommerce/v1/product/ean/${ean}`,
+        `${E}/sb-api-ecommerce/v1/product/barcode/${ean}`,
+        `${E}/sb-api-ecommerce/v1/product/gtin/${ean}`,
+        `${E}/sb-api-ecommerce/v1/productsearch/ean/${ean}`,
+        `${E}/sb-api-ecommerce/v1/barcode/${ean}`,
+        `${E}/sb-api-mobile/v1/productsearch/search?size=3&textQuery=${ean}`,
+        `${E}/sb-api-mobile/v1/product/ean/${ean}`,
+        `${E}/sb-api-mobile/v1/barcode/${ean}`,
+        `${E}/sb-api-mobile/v2/barcode/${ean}`,
+        `${E}/sb-api-app/v1/barcode/${ean}`,
+        `${E}/sb-api-app/v1/product/ean/${ean}`,
+      ];
+      const out = [];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { headers: { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Referer": SITE + "/", "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
+          const t = await r.text();
+          let info = t.slice(0, 160);
+          try { const j = JSON.parse(t); info = j.metadata ? `docCount ${j.metadata.docCount}: ${(j.products ?? []).slice(0, 3).map((p: any) => [p.productNameBold, p.productNameThin].filter(Boolean).join(" ")).join(" | ")}` : JSON.stringify(j).slice(0, 160); } catch (_) {}
+          out.push({ url: u.replace(E, ""), status: r.status, info });
+        } catch (e) { out.push({ url: u.replace(E, ""), status: "fel", info: String(e) }); }
+      }
+      return json({ ean, results: out });
+    }
     if (b.action === "raw") {
       const res = await sbSearch(String(b.q ?? ""), 3);
       return json(res);
