@@ -1,5 +1,5 @@
 // WineVault service worker: appen fungerar utan uppkoppling. Data hanteras av appen själv.
-const V = 'wv-2.0.5';
+const V = 'wv-3.0.0';
 const FILES = ['./', './index.html', './config.js', './manifest.json', './vendor/supabase-2.45.4.js', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

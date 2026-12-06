@@ -224,6 +224,22 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 
 <style>
 /* Overlays */
+.scanbox{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:46vh;width:100%;margin:0 auto}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.scanframe i{position:relative;width:80%;height:34%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.scanframe i::after{content:'';position:absolute;left:8px;right:8px;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d;opacity:.85;animation:scanl 1.4s ease-in-out infinite alternate}
+@keyframes scanl{from{transform:translateY(-22px)}to{transform:translateY(22px)}}
+.torch{position:absolute;right:12px;bottom:12px;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.torch[hidden]{display:none}
+.torch svg{width:26px;height:26px}.torch.on{background:#fff;color:#222}
+.spin{width:36px;height:36px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc2);animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sbhit{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
+.sbhit-pic{width:44px;height:64px;flex:none;display:flex;align-items:center;justify-content:center}
+.sbhit-pic img,.sbhit-pic svg{max-width:100%;max-height:100%;object-fit:contain}
+.sbout{white-space:pre-wrap;word-break:break-word;background:#2f2f2f;border-radius:10px;padding:10px;font-size:12px;max-height:46vh;overflow:auto;margin:12px 0 8px}
+details.card summary{cursor:pointer;font-weight:600}
 .authbox{max-width:420px;margin:0 auto;padding-bottom:40px}
 .syncbar{position:sticky;top:0;z-index:6;margin:0 -16px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#5a4a2a;color:#fff;font-size:14px}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
@@ -291,6 +307,7 @@ const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti
 /* ---------- ikoner ---------- */
 const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
+  light: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l-1 6H9z"/><path d="M9 8l1 6v8h4v-8l1-6"/><path d="M12 15v2"/></svg>`,
   gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   search: sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   x: sv('<path d="M18 6 6 18M6 6l12 12"/>'),
@@ -579,7 +596,7 @@ function getImg(w) {
   }
   return null;
 }
-const picHtml = w => { const i = getImg(w); return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt="">` : bottleArt(typeColor(w && w.type)); };
+const picHtml = w => { const i = getImg(w) || (w && w.imgUrl); return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt="">` : bottleArt(typeColor(w && w.type)); };
 
 /* ---------- uppslag ---------- */
 const typeColor = k => (S.settings.typeColors && S.settings.typeColors[k]) || (TYPE[k] ? TYPE[k].c : '#9a9a9a');
@@ -660,7 +677,7 @@ function closeOv() { if (UI.ov && UI.ov.k === 'binfo' && navPushed > 0) { navIgn
 function render() {
   const app = $('#app');
   if (UI.moveSec && (UI.moveSec !== UI.section || UI.tab !== 'forv')) UI.moveSec = null;
-  if (UI.auth) { app.innerHTML = vAuth(); renderOv(); const f = document.querySelector('#lu,#p1'); if (f && !f.value) f.focus(); return; }
+  if (UI.auth) { app.innerHTML = vAuth(); renderOv(); scanSync(); const f = document.querySelector('#lu,#p1'); if (f && !f.value) f.focus(); return; }
   let main = SB ? '<div id="sync" class="syncbar" role="status" hidden></div>' : '';
   if (UI.tab === 'forv') main += vForv();
   else if (UI.tab === 'viner') main += vViner();
@@ -672,6 +689,7 @@ function render() {
   if (UI.tab === 'viner') renderWineList();
   renderOv();
   if (SB) updateSync();
+  scanSync();
 }
 
 /* ---------- Förvaring ---------- */
@@ -877,12 +895,7 @@ function vAdd() {
     if (S.settings.scanDirect) { UI.add = {step:'scan', ean:''}; return vAdd(); }
     return top + `<div class="list" style="margin-top:16px"><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="scan"><span class="sp" style="text-align:left"><h2 style="margin:0">Skanna</h2><span class="mut sm">Streckkoden på flaskan</span></span><span style="width:44px;color:var(--acc2)">${IC.addScan}</span></button><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="manual"><span class="sp" style="text-align:left"><h2 style="margin:0">Manuellt</h2><span class="mut sm">Fyll i uppgifterna själv</span></span><span style="width:40px;color:var(--acc2)">${IC.edit}</span></button></div>`;
   }
-  if (a.step === 'scan') {
-    const known = a.ean && Object.values(S.wines).find(w => w.ean && w.ean === a.ean.trim());
-    const drunk = known && S.history.filter(h => h.wineId === known.id).sort((x, y) => x.date < y.date ? 1 : -1)[0];
-    return top + `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><div class="card" style="margin-top:10px"><h2>Skanna streckkod</h2><div class="note">Kameraskanning och hämtning från Systembolaget kommer i etapp 3. I testversionen skriver du in siffrorna under streckkoden.</div><label class="lbl" for="ean">Streckkod (EAN)</label><input id="ean" inputmode="numeric" autocomplete="off" placeholder="7312040017038" value="${esc(a.ean)}"><div class="row" style="margin-top:12px"><button class="btn pri sp" data-a="eanGo">Sök ${IC.search}</button></div></div>
-    ${known ? `<div class="card" style="margin-top:12px"><div class="sm mut">Finns redan i din förvaring</div><div class="wn">${esc(known.name)} ${esc(known.vintage || '')}</div>${drunk ? `<div class="sm acc">Avnjuten ${esc(drunk.date)} ${ratingText(drunk)}</div>` : ''}<div class="row" style="margin-top:10px"><button class="btn pri" data-a="moreBottles" data-id="${known.id}">Lägg till fler flaskor ${IC.plus}</button><button class="btn" data-a="openWine" data-id="${known.id}">Visa vin</button></div></div>` : ''}`;
-  }
+  if (a.step === 'scan') return top + vScan(a);
   if (a.step === 'form') return top + vForm(a);
   if (a.step === 'cats') return top + vCats(a);
   return top;
@@ -890,7 +903,7 @@ function vAdd() {
 function vForm(a) {
   const w = a.w, p = w.profile || {};
   const f = (id, label, val, extra) => `<label class="lbl" for="f-${id}">${label}</label><input id="f-${id}" data-f="${id}" value="${esc(val)}" ${extra || ''}>`;
-  return `<button class="btn ghost" data-a="addBack">${IC.back} ${a.edit ? 'Avbryt' : 'Tillbaka'}</button><form id="wform" class="card" style="margin-top:10px" novalidate><h2>${a.edit ? 'Redigera vin' : 'Ange uppgifter'}</h2><p class="sm mut" style="margin:0">Smakprofilen hittar du på vinets sida hos Systembolaget.</p>
+  return `<button class="btn ghost" data-a="addBack">${IC.back} ${a.edit ? 'Avbryt' : 'Tillbaka'}</button><form id="wform" class="card" style="margin-top:10px" novalidate><h2>${a.edit ? 'Redigera vin' : a.fromSb ? 'Kontrollera uppgifterna' : 'Ange uppgifter'}</h2><p class="sm mut" style="margin:0">${a.fromSb ? `Hämtat från Systembolaget${w.artnr ? ' (nr ' + esc(w.artnr) + ')' : ''}. Ändra om något inte stämmer.` : 'Smakprofilen hittar du på vinets sida hos Systembolaget.'}</p>
   ${f('name', 'Namn *', w.name, 'required autocomplete="off" placeholder="Tre Vigne"')}<div id="nameErr" class="sm" style="color:var(--danger)"></div>
   ${f('producer', 'Producent', w.producer, 'autocomplete="off"')}
   <div class="row"><div class="sp">${f('vintage', 'Årgång', w.vintage, 'inputmode="numeric" placeholder="2019"')}</div><div class="sp">${f('price', 'Pris (kr)', w.price, 'inputmode="decimal"')}</div></div>
@@ -904,7 +917,7 @@ function vForm(a) {
   <span class="lbl">Passar till</span><div class="chk">${FOODS.map(x => `<button type="button" class="chip${(w.food || []).includes(x) ? ' on' : ''}" data-a="ffood" data-v="${x}">${x}</button>`).join('')}</div>
   <label class="lbl" for="f-desc">Beskrivning</label><textarea id="f-desc" data-f="desc" rows="3" placeholder="Doft, smak, egna intryck">${esc(w.desc)}</textarea>
   <div class="row"><div class="sp">${f('artnr', 'Artikelnr', w.artnr, 'inputmode="numeric"')}</div><div class="sp">${f('ean', 'Streckkod', w.ean, 'inputmode="numeric"')}</div></div>
-  <span class="lbl">Bild på etiketten</span><div class="row"><button type="button" class="btn" data-a="photoSheet">${IC.camera} ${getImg(w) || a.img ? 'Byt bild' : 'Lägg till bild'}</button><input id="photo" type="file" accept="image/*" capture="environment" style="display:none" aria-label="Ta bild med kameran"><input id="photo2" type="file" accept="image/*" style="display:none" aria-label="Välj befintlig bild">${a.img || getImg(w) ? `<img src="${esc(a.img || getImg(w))}" alt="" style="height:56px;border-radius:6px">` : ''}</div>
+  <span class="lbl">Bild på etiketten</span><div class="row"><button type="button" class="btn" data-a="photoSheet">${IC.camera} ${getImg(w) || a.img ? 'Byt bild' : 'Lägg till bild'}</button><input id="photo" type="file" accept="image/*" capture="environment" style="display:none" aria-label="Ta bild med kameran"><input id="photo2" type="file" accept="image/*" style="display:none" aria-label="Välj befintlig bild">${a.img || getImg(w) || w.imgUrl ? `<img src="${esc(a.img || getImg(w) || w.imgUrl)}" alt="" style="height:56px;border-radius:6px">` : ''}</div>
   <div style="margin-top:18px"><button class="btn pri full" type="submit">${a.edit ? 'Spara ändringar' : 'Nästa'} ${IC.check}</button></div></form>`;
 }
 function suggestCats(w) {
@@ -975,11 +988,13 @@ function renderOv() {
   if (UI.intro && !UI.auth && !UI.admin) h += vIntro();
   ov.innerHTML = h;
   const inp = ov.querySelector('[autofocus]'); if (inp) inp.focus();
+  if (typeof scanSync === 'function') scanSync();
 }
 function ovBody(o) {
   const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
   if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
   if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
+  if (o.k === 'sbtest') return hd('Testa Systembolaget') + `<p class="sm mut" style="margin-top:0">Skriv en streckkod, ett namn eller ett artikelnummer. Visar vad funktionen systembolaget svarar.</p><input id="sbt" value="${esc(o.q || '')}" placeholder="7312040017017 eller Barolo"><div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="sbTestRun">Testa</button><button class="btn sp" data-a="sbTestRaw">Visa rådata</button></div>${o.out ? `<pre class="sbout">${esc(o.out)}</pre><button class="btn full" data-a="sbTestCopy">Kopiera svaret ${IC.copy}</button>` : ''}`;
   if (o.k === 'binfo') { const b = S.bottles.find(x => x.id === o.id), w = b && wineOf(b); if (!w) return hd('Flaska');
     const st = drinkStatus(w), t = TYPE[w.type] || {}, n = bottlesOf(w.id).length, flag = FLAGS[(w.country || '').trim()] || '';
     const line = (ic, txt) => txt ? `<div class="bi-l"><span aria-hidden="true">${ic}</span><span>${esc(txt)}</span></div>` : '';
@@ -1069,13 +1084,14 @@ function vSettings() {
   ${row('"Drick snart" gäller', 'Drickfönstret slutar inom', `<span class="step"><button data-a="soon" data-v="-3" aria-label="Färre månader">−</button><b>${s.soonMonths} mån</b><button data-a="soon" data-v="3" aria-label="Fler månader">+</button></span>`)}
   <div class="sgrp">Lägg till och skanning</div>
   ${row('När du trycker Lägg till', '', toggleHtml('scanDirect', '', s.scanDirect, 'Visa val', 'Skanna direkt'))}
-  ${row('Automatiskt ljus vid skanning', 'Används i etapp 3', toggleHtml('autoLight', '', s.autoLight))}
+  ${row('Automatiskt ljus vid skanning', 'Tänder ficklampan när det är mörkt (Android)', toggleHtml('autoLight', '', s.autoLight))}
   ${row('Ljuskänslighet', '', `<span class="seg">${['låg','medel','hög'].map(k => `<button class="${s.sens === k ? 'on' : ''}" data-a="sens" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span>`)}
   ${row('Vibration vid läst kod', 'Android', toggleHtml('vibrate', '', s.vibrate))}
   <div class="sgrp">Historik</div>
   ${row('Påminn om betyg', 'Nästa gång appen öppnas', toggleHtml('remindRating', '', s.remindRating))}
   <div class="sgrp">Övrigt</div>
   ${link('Visa introduktionen igen', 'showIntro')}
+  ${SB ? link('Testa Systembolaget', 'sbTest', 'Se vad hämtningen svarar') : ''}
   ${link('Exportera vinlistan', 'exportSheet', 'Säkerhetskopia som text')}
   ${link('Importera', 'importSheet')}
   ${link('Fyll med exempeldata', 'sample', 'Lägger till en exempelkällare')}
@@ -1093,6 +1109,146 @@ const INTRO = [
 ];
 function vIntro() {
   return `<div class="intro" role="dialog" aria-label="Introduktion"><div class="row" style="justify-content:flex-end;padding:calc(12px + env(safe-area-inset-top)) 12px 0"><button class="btn ghost" data-a="introDone">Hoppa över</button></div><div class="slides" id="slides">${INTRO.map(([i, t, p]) => `<section class="slide"><div class="art">${i}</div><h1>${t}</h1><p>${p}</p></section>`).join('')}</div><div class="pips" id="pips">${INTRO.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><div class="ibox"><button class="btn pri full" id="introNext" data-a="introNext">Gå vidare ›</button></div></div>`;
+}
+
+/* ---------- skanning och Systembolaget (etapp 3) ---------- */
+const CAM = {stream: null, track: null, timer: null, busy: false, torch: false, canTorch: false, det: null, zx: null, lightT: null, err: ''};
+const SENS = {låg: 35, medel: 55, hög: 80};
+function scanActive() { return UI.tab === 'add' && UI.add && UI.add.step === 'scan' && (UI.add.state || 'cam') === 'cam' && !CAM.err && !UI.ov && !UI.settings && !document.hidden; }
+function scanSync() {
+  if (scanActive()) { if (!CAM.stream) startCam(); else attachCam(); }
+  else if (CAM.stream) stopCam();
+}
+document.addEventListener('visibilitychange', () => scanSync());
+function attachCam() {
+  const v = $('#cam'); if (!v || !CAM.stream) return;
+  if (v.srcObject !== CAM.stream) { v.srcObject = CAM.stream; v.play().catch(() => {}); }
+  const tb = $('#torchBtn'); if (tb) { tb.hidden = !CAM.canTorch; tb.classList.toggle('on', CAM.torch); tb.setAttribute('aria-pressed', CAM.torch); }
+}
+async function startCam() {
+  if (CAM.starting) return; CAM.starting = true; CAM.err = '';
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+    const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    if (!scanActive()) { st.getTracks().forEach(t => t.stop()); CAM.starting = false; return; }
+    CAM.stream = st; CAM.track = st.getVideoTracks()[0];
+    try { const c = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {}; CAM.canTorch = !!c.torch; } catch (e) { CAM.canTorch = false; }
+    attachCam();
+    if ('BarcodeDetector' in window) { try { CAM.det = new BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']}); } catch (e) { CAM.det = null; } }
+    if (!CAM.det) await loadZx();
+    CAM.timer = setInterval(scanTick, 220);
+    if (S.settings.autoLight && CAM.canTorch) CAM.lightT = setInterval(lightTick, 1200);
+  } catch (e) {
+    CAM.err = e && e.name === 'NotAllowedError' ? 'Appen fick inte använda kameran. Tillåt kameran för sidan i webbläsarens inställningar, eller skriv in siffrorna nedan.' : 'Kameran gick inte att starta. Skriv in siffrorna under streckkoden nedan.';
+    render();
+  }
+  CAM.starting = false;
+}
+function stopCam() {
+  clearInterval(CAM.timer); clearInterval(CAM.lightT); CAM.timer = CAM.lightT = null;
+  if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  CAM.stream = CAM.track = null; CAM.torch = false; CAM.busy = false;
+}
+function loadZx() {
+  if (window.ZXing) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/zxing-0.21.3.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+}
+const frameCv = document.createElement('canvas');
+function grabFrame(v, w) {
+  const h = Math.round(w * v.videoHeight / v.videoWidth); frameCv.width = w; frameCv.height = h;
+  const cx = frameCv.getContext('2d', {willReadFrequently: true}); cx.drawImage(v, 0, 0, w, h); return cx;
+}
+async function scanTick() {
+  const v = $('#cam'); if (CAM.busy || !v || v.readyState < 2 || !v.videoWidth) return;
+  CAM.busy = true;
+  try {
+    let code = null;
+    if (CAM.det) { const r = await CAM.det.detect(v); if (r && r[0]) code = r[0].rawValue; }
+    else if (window.ZXing) {
+      if (!CAM.zx) { const Z = ZXing, hints = new Map(); hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]); hints.set(Z.DecodeHintType.TRY_HARDER, true); CAM.zx = new Z.MultiFormatReader(); CAM.zx.setHints(hints); }
+      grabFrame(v, 720);
+      try { const res = CAM.zx.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(frameCv)))); code = res.getText(); } catch (e) { /* ingen kod i bilden */ }
+    }
+    if (code && /^\d{8,14}$/.test(code)) {
+      if (navigator.vibrate && S.settings.vibrate) try { navigator.vibrate(60); } catch (e) {}
+      stopCam(); lookupEan(code); return;
+    }
+  } catch (e) {}
+  CAM.busy = false;
+}
+function lightTick() {
+  const v = $('#cam'); if (!v || !v.videoWidth || CAM.torch) return;
+  const d = grabFrame(v, 64).getImageData(0, 0, frameCv.width, frameCv.height).data; let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114;
+  if (sum / (d.length / 4) < (SENS[S.settings.sens] || 55)) setTorch(true);
+}
+async function setTorch(on) {
+  if (!CAM.track || !CAM.canTorch) return;
+  try { await CAM.track.applyConstraints({advanced: [{torch: on}]}); CAM.torch = on; } catch (e) { CAM.canTorch = false; }
+  attachCam();
+}
+async function sbCall(body) {
+  const {data, error} = await SB.functions.invoke('systembolaget', {body});
+  if (error) { let m = error.message || ''; try { const j = await error.context.json(); m = j.error || m; } catch (e) {} const er = new Error(m); er.missing = /Failed to send|not found|404/i.test(m); throw er; }
+  return data;
+}
+function sbToWine(p, ean) {
+  const w = blankWine();
+  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', sbId: p.sbId || ''});
+  w.profile = {body: (p.profile || {}).body || '', tannin: (p.profile || {}).tannin || '', acid: (p.profile || {}).acid || ''};
+  w.food = (p.food || []).filter(f => FOODS.includes(f));
+  return w;
+}
+function openSbForm(p) {
+  const ean = UI.add.ean || '';
+  if (ean && SB) sbCall({action: 'remember', ean, data: p}).catch(() => {});
+  UI.add = {step: 'form', w: sbToWine(p, ean), qty: 1, fromSb: true, back: {ean, products: UI.add.products, state: UI.add.state, q: UI.add.q}};
+  render(); window.scrollTo(0, 0);
+}
+async function lookupEan(code) {
+  const ean = String(code).replace(/\D/g, '');
+  UI.add = {step: 'scan', ean, state: 'looking'};
+  const known = Object.values(S.wines).find(w => w.ean && w.ean === ean);
+  if (known) { UI.add.state = 'known'; render(); return; }
+  if (!SB) { UI.add = {step: 'form', w: Object.assign(blankWine(), {ean}), qty: 1}; render(); toast('Hämtning från Systembolaget kräver inloggning. Fyll i uppgifterna.'); return; }
+  render();
+  try {
+    const r = await sbCall({action: 'ean', ean});
+    if (!UI.add || UI.add.ean !== ean) return;
+    const ps = (r && r.products) || [];
+    if (ps.length === 1) { openSbForm(ps[0]); toast(r.cached ? 'Hämtat från WineVaults minne. Kontrollera uppgifterna.' : 'Hämtat från Systembolaget. Kontrollera uppgifterna.'); return; }
+    UI.add.products = ps; UI.add.state = ps.length ? 'list' : 'none';
+  } catch (e) {
+    if (!UI.add || UI.add.ean !== ean) return;
+    UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte installerad i Supabase än.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Systembolaget svarade inte som väntat: ' + e.message);
+  }
+  render();
+}
+async function sbSearchUi() {
+  const q = ($('#sbq').value || '').trim(); if (q.length < 2) { toast('Skriv minst två tecken.'); return; }
+  UI.add.q = q; UI.add.state = 'searching'; render();
+  try { const r = await sbCall({action: 'search', q}); UI.add.products = (r && r.products) || []; UI.add.state = UI.add.products.length ? 'list' : 'nohit'; }
+  catch (e) { UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte installerad i Supabase än.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Sökningen misslyckades: ' + e.message); }
+  render();
+}
+function vScan(a) {
+  const st = a.state || 'cam';
+  const known = st === 'known' && Object.values(S.wines).find(w => w.ean && w.ean === a.ean);
+  const drunk = known && S.history.filter(h => h.wineId === known.id).sort((x, y) => x.date < y.date ? 1 : -1)[0];
+  const search = `<div class="card" style="margin-top:12px"><h3 style="margin-bottom:6px">Sök hos Systembolaget</h3><p class="sm mut" style="margin:0 0 8px">Namn, producent eller artikelnummer (står på hyllkanten och kvittot).</p><div class="row"><input id="sbq" class="sp" value="${esc(a.q || '')}" placeholder="t.ex. Barolo eller 2459201" enterkeyhint="search"><button class="btn pri" data-a="sbSearch">Sök ${IC.search}</button></div></div>`;
+  const list = (a.products || []).map((p, i) => `<button class="card sbhit" data-a="sbPick" data-v="${i}"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="" loading="lazy">` : bottleArt(typeColor(p.type))}</span><span class="sp" style="text-align:left"><span class="sm mut" style="display:block">${esc([TYPE[p.type] ? TYPE[p.type].s : '', p.style].filter(Boolean).join(' · '))}</span><b style="display:block">${esc(p.name)}</b><span class="sm mut" style="display:block">${esc([p.country, p.vintage, p.volume ? p.volume + ' ml' : '', p.price ? p.price + ' kr' : '', p.artnr ? 'nr ' + p.artnr : ''].filter(Boolean).join(' · '))}</span></span>›</button>`).join('');
+  let body = '';
+  if (st === 'cam' && CAM.err) body = `<p class="note" role="alert">${esc(CAM.err)}</p>`;
+  else if (st === 'cam') body = `<div class="scanbox"><video id="cam" playsinline muted autoplay></video><div class="scanframe" aria-hidden="true"><i></i></div><button id="torchBtn" class="torch" data-a="torch" aria-label="Ficklampa" aria-pressed="false" hidden>${IC.light}</button></div><p class="sm mut" style="text-align:center;margin:10px 0 0">Håll streckkoden inom ramen.</p>`;
+  else if (st === 'looking' || st === 'searching') body = `<div class="card" style="text-align:center;padding:28px"><div class="spin" aria-hidden="true"></div><p style="margin:12px 0 0">${st === 'looking' ? `Hämtar ${esc(a.ean)} från Systembolaget …` : 'Söker …'}</p></div>`;
+  else if (st === 'known') body = `<div class="card"><div class="sm mut">Finns redan i din förvaring · ${esc(a.ean)}</div><div class="wn">${esc(known.name)} ${esc(known.vintage || '')}</div>${drunk ? `<div class="sm acc">Avnjuten ${esc(drunk.date)} ${ratingText(drunk)}</div>` : ''}<div class="row wrap" style="margin-top:10px"><button class="btn pri" data-a="moreBottles" data-id="${known.id}">Lägg till fler flaskor ${IC.plus}</button><button class="btn" data-a="openWine" data-id="${known.id}">Visa vin</button></div></div><button class="btn full" style="margin-top:10px" data-a="rescan">Skanna en annan ${IC.scan}</button>`;
+  else if (st === 'list') body = `<p class="mut" style="margin:4px 0 10px">${a.q ? `Träffar för "${esc(a.q)}"` : `Flera viner matchar ${esc(a.ean)}`}. Välj rätt:</p><div class="list">${list}</div>`;
+  else if (st === 'none') body = `<div class="card"><h3>Hittade inget på streckkoden</h3><p class="mut" style="margin:0">${esc(a.ean)} finns inte i Systembolagets sökning. Sök på namnet nedan, eller fyll i själv.</p></div>`;
+  else if (st === 'nohit') body = `<div class="card"><p class="mut" style="margin:0">Inga viner hittades för "${esc(a.q)}". Prova ett annat ord eller artikelnumret.</p></div>`;
+  else if (st === 'error') body = `<div class="card"><h3>Det gick inte att hämta</h3><p class="mut" style="margin:0">${esc(a.err || '')}</p></div>`;
+  const manual = st === 'cam' ? `<details class="card" style="margin-top:12px"${CAM.err ? ' open' : ''}><summary>Skriv in streckkoden</summary><div class="row" style="margin-top:10px"><input id="ean" class="sp" inputmode="numeric" autocomplete="off" placeholder="7312040017017" value="${esc(a.ean || '')}"><button class="btn pri" data-a="eanGo">Hämta</button></div></details>` : '';
+  const tail = st === 'known' ? '' : `${st !== 'cam' && SB ? search : ''}<div class="row wrap" style="margin-top:12px">${st !== 'cam' || CAM.err ? `<button class="btn sp" data-a="rescan">Skanna igen ${IC.scan}</button>` : ''}<button class="btn sp" data-a="manualForm" >Fyll i själv ${IC.edit}</button></div>`;
+  return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${tail}`;
 }
 
 /* ---------- inloggning och admin (etapp 2) ---------- */
@@ -1320,6 +1476,7 @@ document.addEventListener('change', e => {
     img.src = url;
   }
 });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
 document.addEventListener('submit', e => { if (e.target.id === 'wform') { e.preventDefault(); act('formNext'); } else if (e.target.id === 'loginf') { e.preventDefault(); doLogin(); } else if (e.target.id === 'pwf') { e.preventDefault(); doPw(); } });
 document.addEventListener('scroll', e => {
   if (e.target && e.target.id === 'slides') { const sl = e.target, i = Math.round(sl.scrollLeft / sl.clientWidth); document.querySelectorAll('#pips i').forEach((p, j) => p.classList.toggle('on', i === j)); const nb = $('#introNext'); if (nb) nb.textContent = i >= INTRO.length - 1 ? 'Kom igång ✓' : 'Gå vidare ›'; }
@@ -1450,9 +1607,19 @@ function act(a, id, v, t, e) {
     case 'buyToggle': setBuy(id, !S.buyAgain.includes(id)); save(); $('#hlist') ? ($('#hlist').innerHTML = histList()) : render(); break;
     case 'hchip': UI.hchip = v; render(); break;
     case 'stats': UI.ov = {k:'stats'}; renderOv(); break;
-    case 'addMode': UI.add = v === 'scan' ? {step:'scan', ean:''} : {step:'form', w: blankWine(), qty:1}; render(); break;
-    case 'addBack': if (UI.add && UI.add.from) { addReturn(); break; } UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
-    case 'eanGo': { const val = ($('#ean').value || '').replace(/\D/g, ''); UI.add.ean = val; if (!val) { toast('Skriv in streckkoden först.'); return; } const known = Object.values(S.wines).find(w => w.ean === val); if (!known) { const w = blankWine(); w.ean = val; UI.add = {step:'form', w, qty:1}; toast('Vinet finns inte sparat än. Fyll i uppgifterna.'); } render(); break; }
+    case 'addMode': CAM.err = ''; UI.add = v === 'scan' ? {step:'scan', ean:''} : {step:'form', w: blankWine(), qty:1}; render(); break;
+    case 'addBack': if (UI.add && UI.add.from) { addReturn(); break; }
+      if (UI.add && UI.add.step === 'form' && UI.add.back && UI.add.back.products && UI.add.back.products.length > 1) { const bk = UI.add.back; UI.add = {step:'scan', ean: bk.ean, products: bk.products, state:'list', q: bk.q}; render(); break; } UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
+    case 'eanGo': { const val = ($('#ean').value || '').replace(/\D/g, ''); if (val.length < 8) { toast('Skriv in alla siffror under streckkoden.'); return; } lookupEan(val); break; }
+    case 'sbSearch': sbSearchUi(); break;
+    case 'sbPick': openSbForm(UI.add.products[+v]); break;
+    case 'rescan': UI.add = {step:'scan', ean:''}; CAM.err = ''; render(); break;
+    case 'manualForm': { const w = blankWine(); w.ean = UI.add.ean || ''; UI.add = {step:'form', w, qty:1}; render(); window.scrollTo(0, 0); break; }
+    case 'torch': setTorch(!CAM.torch); break;
+    case 'sbTestCopy': navigator.clipboard && navigator.clipboard.writeText(UI.ov.out || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
+    case 'sbTest': UI.settings = false; UI.ov = {k:'sbtest', out:''}; renderOv(); break;
+    case 'sbTestRun': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall(/^\d{8,14}$/.test(q) ? {action:'ean', ean:q} : {action:'search', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
+    case 'sbTestRaw': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall({action:'raw', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
     case 'winEdit': UI.ov = {k:'win', id}; renderOv(); break;
     case 'winSave': { const w = S.wines[id]; const f = ($('#wf').value || '').replace(/\D/g, ''), z = ($('#wt').value || '').replace(/\D/g, ''); w.drinkFrom = f; w.drinkTo = z; UI.ov = null; save(); render(); toast('Drickfönstret är sparat.'); break; }
     case 'winClear': { const w = S.wines[id]; w.drinkFrom = ''; w.drinkTo = ''; UI.ov = null; save(); render(); break; }

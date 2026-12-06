@@ -43,3 +43,13 @@ Inställningar › Hushåll och medlemmar › Ny användare. Appen visar använd
 ## Uppdatera appen senare
 
 Ladda upp nya filer på samma sätt (Add file › Upload files). Filer med samma namn ersätts. `config.js` behöver du bara ladda upp igen om den har ändrats.
+
+## Etapp 3: skanning och Systembolaget
+
+1. Ladda upp alla filer till GitHub som vanligt (nytt: `vendor/zxing-0.21.3.min.js` och `supabase/functions/systembolaget/`).
+2. Supabase › Edge Functions › Deploy a new function › Via Editor.
+   - Filen till vänster ska heta `index.ts`.
+   - Klistra in hela `supabase/functions/systembolaget/index.ts`.
+   - Function name: `systembolaget`. Tryck Deploy function.
+3. Testa i appen: Inställningar › Testa Systembolaget. Skriv streckkoden från en flaska (alla siffror under strecken) och tryck Testa. Tryck Visa rådata om något ser konstigt ut, och skicka svaret till Claude.
+4. Skanna: Lägg till › Skanna. Första gången frågar telefonen om appen får använda kameran: svara Tillåt.
