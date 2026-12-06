@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3D3D3D">
+<title>WineVault</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WineVault">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lugn, varm vinkällare i mörker. IDEA: ett valv med ställ, flaskor och en loggbok.
+   PICTURE: själva förvaringen (rutnät med flaskor) är bilden. COLOUR: #3D3D3D, kort #4A4A4A, vit text, flaskgrön accent #3E7B5A.
+   TYPE: Figtree. LAYOUT: mobilapp, flikar längst ner med text i mitten och vit ikon till höger. */
+:root{color-scheme:dark;--bg:#3D3D3D;--card:#4A4A4A;--card2:#555;--line:#5A5A5A;--ink:#fff;--mut:#BDBDBD;--acc:#3E7B5A;--acc2:#7FB894;--danger:#E07A7A;--nav:72px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+input,select,textarea{background:#353535;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;font-size:16px;color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+svg{display:block}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 8px;font-weight:600}
+h3{font-size:16px;margin:0;font-weight:600}
+.mut{color:var(--mut)}.acc{color:var(--acc2)}.sm{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:640px;margin:0 auto;min-height:100vh;padding:0 16px calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:var(--card)}
+.ib svg{width:24px;height:24px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px}
+.btn svg{width:20px;height:20px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{border-color:transparent}
+.btn.dan{color:var(--danger);border-color:#6a4848}
+.btn.full{width:100%}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.sp{flex:1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.list>*+*{margin-top:10px}
+.empty{text-align:center;padding:40px 16px}
+.empty svg{width:72px;height:72px;margin:0 auto 14px;color:var(--acc2)}
+.lbl{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#5a5a5a;color:#eee}
+.note{background:#3a4a41;border:1px solid #4d6b5a;border-radius:12px;padding:10px 12px;font-size:14px}
+</style>
+
+<style>
+/* Flikar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#333;border-top:1px solid #4d4d4d;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tab{position:relative;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#e6e6e6;padding:0 30px 0 8px}
+.tab svg{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;color:#fff}
+.tab.on{background:#404a44;color:#fff;box-shadow:inset 0 -3px 0 var(--acc)}
+.tab .badge{position:absolute;top:2px;right:2px;min-width:18px;height:18px;font-size:11px}
+@media(max-width:400px){.tab{font-size:13px;padding-right:26px}.tab svg{width:20px;height:20px;right:5px}}
+</style>
+
+<style>
+/* Förvaring */
+.sdrag{opacity:.35}
+.ins-t{box-shadow:0 -5px 0 var(--acc2)!important}.ins-b{box-shadow:0 5px 0 var(--acc2)!important}.ins-l{box-shadow:-5px 0 0 var(--acc2)!important}.ins-r{box-shadow:5px 0 0 var(--acc2)!important}
+.dropzone{outline:2px dashed var(--acc2);outline-offset:2px;border-radius:10px}
+.sghost{position:fixed;z-index:60;pointer-events:none;width:120px;background:#55615a;border-radius:10px;padding:10px;font-weight:600;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate(-50%,-60%) rotate(-2deg)}
+[data-sid]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.room{display:grid;gap:8px;border:3px solid #9a9a9a;border-bottom:0;border-radius:10px 10px 0 0;padding:10px 8px;min-height:340px}
+.wcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mid{display:flex;flex-direction:column;gap:10px;min-width:0}
+.brow{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.floor{flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center;border:1px dashed #555;border-radius:10px;padding:6px;min-height:60px}
+.wlab{font-size:12px;color:var(--acc2);text-align:left;min-height:28px;font-weight:600}
+.addsec{border:1.5px dashed #6b6b6b;border-radius:10px;min-height:40px;font-size:13px;color:var(--mut)}
+.sec.c{min-height:84px;padding:8px;gap:4px;border-radius:10px}
+.sec.c .n{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.door{display:flex;align-items:center;gap:8px;color:var(--acc2);font-size:13px;font-weight:600}
+.door i{flex:1;height:3px;background:#9a9a9a}
+.door span{display:inline-flex;align-items:center;gap:4px;padding:0 14px}
+.crumb{font-size:13px;color:var(--mut);margin-top:6px}
+.crumb button{color:var(--acc2);font-size:13px;min-height:32px}
+.wall{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.wsec{flex:0 0 150px;background:var(--card);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:left;scroll-snap-align:start;border:2px solid transparent}
+.wsec.hl{border-color:var(--acc)}
+.mrack{display:grid;gap:3px;background:#3a3a3a;padding:4px;border-radius:6px}
+.mrack i{height:12px;border-radius:3px}
+.mrack.fr{display:block;color:var(--mut)}
+.mini{width:70px;height:76px;flex:none;border:2px solid #9a9a9a;border-bottom-color:transparent;border-radius:6px 6px 0 0;display:flex;gap:3px;padding:3px}
+.mini .mc{width:12px;display:flex;flex-direction:column;gap:2px}
+.mini .mm{flex:1;display:flex;flex-direction:column;gap:2px}
+.mini .mb{display:flex;gap:2px;height:10px}
+.mini .mf{flex:1;display:flex;gap:2px;align-items:center;justify-content:center}
+.mini i{flex:1;background:#5a5a5a;border-radius:2px;min-height:4px;min-width:4px}
+.mini .mf i{flex:0 0 8px;height:8px}
+.mini i.on{background:#9fdcb4;box-shadow:0 0 0 1.5px #fff}
+.mini .cw{background:rgba(62,123,90,.55);border-radius:3px;padding:1px}
+.mini .cw i{background:#5f7a6b}
+.mini .mc{width:15px}
+.mini .cw i.on{background:#9fdcb4;box-shadow:0 0 0 1.5px #fff}
+.snav{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.snav button{color:var(--acc2);min-height:44px;font-weight:600}
+.secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sec{background:var(--card);border-radius:14px;padding:14px;text-align:left;min-height:110px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}
+.sec.hl{border-color:var(--acc);background:#45524b}
+.sec .n{font-weight:600}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+.dot{width:10px;height:10px;border-radius:50%}
+.meter{height:6px;border-radius:3px;background:#5a5a5a;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc2)}
+.rack{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px}
+.rack.editing{outline:2px dashed #6b6b6b;outline-offset:2px}
+.rhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rhead h3{flex:1}
+.gridw{overflow-x:auto;padding:4px 2px}
+.grid{display:grid;gap:6px}
+.cell{min-height:64px;border-radius:10px;padding:6px;font-size:12px;line-height:1.25;text-align:left;display:flex;flex-direction:column;justify-content:center;color:#2b2b2b;position:relative;user-select:none;-webkit-user-select:none;transition:transform .12s,box-shadow .12s}
+.cell b{font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+.cell.full{touch-action:manipulation;-webkit-touch-callout:none}
+.cell.empty{border:1.5px dashed #6b6b6b;color:var(--mut);align-items:center;font-size:13px}
+.cell.hl{border:2px solid var(--acc2);background:rgba(62,123,90,.35);color:#fff}
+.cell.hov{transform:scale(1.12);box-shadow:0 0 0 3px var(--acc2);z-index:2}
+.cell.sel{box-shadow:0 0 0 3px #fff;transform:scale(1.04)}
+.cell.lift{opacity:.35}
+.cell.flash{animation:fl 1s ease-in-out 4}
+@keyframes fl{50%{box-shadow:0 0 0 4px var(--acc2);transform:scale(1.08)}}
+.dghost{position:fixed;z-index:60;pointer-events:none;width:96px;min-height:64px;border-radius:10px;padding:6px;font-size:12px;color:#2b2b2b;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate(-50%,-60%) scale(1.05)}
+.free{display:flex;flex-wrap:wrap;gap:6px}
+.free .cell{width:112px}
+.bar{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:25;padding:0 12px 10px}
+.bar .in{max-width:616px;margin:0 auto;background:#2f2f2f;border:1px solid #555;border-radius:16px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.editbar{background:#45524b;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.step{display:inline-flex;align-items:center;gap:4px;background:#3a3a3a;border-radius:10px;padding:2px}
+.step button{width:36px;height:36px;border-radius:8px;font-size:20px;display:grid;place-items:center}
+.step button:hover{background:#555}
+.step b{min-width:28px;text-align:center}
+.remind>.sp{min-width:150px}
+.remind{flex-wrap:wrap;display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.stars{display:flex;gap:2px}
+.stars button{width:36px;height:36px;display:grid;place-items:center;color:#8a8a8a}
+.stars button.on{color:#E8C56A}
+.stars svg{width:24px;height:24px}
+</style>
+
+<style>
+/* Viner */
+.serif{font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:600}
+.sb{background:#3f4a44;border-radius:14px;position:relative;overflow:hidden}
+.sbm{display:flex;gap:14px;width:100%;padding:16px 16px 16px 24px}
+.sbpic{width:96px;flex:none;height:176px;display:grid;place-items:center;border-radius:10px;transition:width .25s ease,height .25s ease}
+.sb.zoom .sbpic{width:170px;height:290px;background:#47524c}
+.sbt{text-align:left;transition:font-size .25s ease,padding .25s ease}
+.sb.zoom .sbt{font-size:13px;padding-left:4px}
+.sb.zoom .sbn{font-size:18px}.sb.zoom .sbs{font-size:14px}.sb.zoom .sbf,.sb.zoom .sbp{font-size:12.5px}.sb.zoom .sbp b{font-size:15px}.sb.zoom .cat{font-size:10.5px}
+.sbpic img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.sbpic svg{height:100%;width:auto}
+.sbt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;align-self:center}
+.sb .cat{font-size:12px;letter-spacing:.12em;color:#e9e9e9}
+.sbn{font-size:24px;line-height:1.15;margin-top:2px;overflow-wrap:anywhere;transition:font-size .25s ease}
+.sbs{font-size:17px}
+.sbf{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;margin-top:6px}
+.sbp{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:15px}
+.sbp b{font-size:19px;white-space:nowrap}
+.vtag{position:absolute;left:0;top:14px;background:#C9793E;color:#2b1a0d;font-size:11px;font-weight:700;letter-spacing:.12em;writing-mode:vertical-rl;padding:8px 4px}
+.sbl{display:flex;align-items:center;gap:12px;border-top:1px solid #56625b;margin:0 18px;padding:12px 0 14px;font-size:15px}
+.okdot{width:12px;height:12px;border-radius:50%;background:var(--acc2);flex:none}
+.round{width:52px;height:52px;border-radius:50%;background:var(--acc);display:grid;place-items:center;flex:none}
+.round svg{width:24px;height:24px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut)}
+.search input{padding-left:40px;border-radius:999px;background:#353535}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.lab{background:var(--card);border-radius:14px;overflow:hidden;text-align:left;position:relative}
+.lab .pic{aspect-ratio:3/4;display:grid;place-items:center;background:#424242}
+.lab .pic img{width:100%;height:100%;object-fit:cover}
+.lab .pic svg{width:46%;height:auto}
+.lab .t{padding:8px 10px 10px;font-weight:600;font-size:14px}
+.lab .t span{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.lab .cnt{position:absolute;top:8px;right:8px}
+.wc{background:var(--card);border-radius:14px;padding:12px;display:flex;gap:12px;text-align:left;width:100%}
+.wc .pic{width:56px;flex:none;aspect-ratio:1/2;border-radius:8px;background:#424242;display:grid;place-items:center;overflow:hidden}
+.wc .pic img{width:100%;height:100%;object-fit:cover}
+.wc .pic svg{width:70%}
+.cat{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.wn{font-size:18px;font-weight:600;line-height:1.2}
+.loc{color:var(--acc2);font-size:14px;display:inline-flex;gap:6px;align-items:center;text-align:left;margin-top:4px;min-height:32px}
+.loc svg{width:16px;height:16px}
+.hero{display:grid;place-items:center;background:#424242;border-radius:16px;height:240px;overflow:hidden;margin-bottom:14px}
+.hero img{height:100%;width:auto;object-fit:contain}
+.hero svg{height:70%;width:auto}
+.prof{display:grid;grid-template-columns:90px 1fr 26px;gap:8px 10px;align-items:center;font-size:14px}
+.pbar{height:8px;border-radius:4px;background:#5a5a5a;overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc2)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.facts dt{color:var(--mut)}.facts dd{margin:0}
+</style>
+
+<style>
+/* Overlays */
+.authbox{max-width:420px;margin:0 auto;padding-bottom:40px}
+.syncbar{position:sticky;top:0;z-index:6;margin:0 -16px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#5a4a2a;color:#fff;font-size:14px}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.ov.mid{align-items:center;padding:16px}
+.sheet{background:#383838;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+.ov.mid .sheet{border-radius:20px;max-width:420px}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.page{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto}
+.page .inner{max-width:640px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:70;background:#222;border:1px solid #555;border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast .btn{min-height:36px;padding:6px 12px}
+.srow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid #4d4d4d}
+.srow:last-child{border-bottom:0}
+.srow .tx{flex:1}
+.srow .tx small{display:block;color:var(--mut);font-size:13px}
+.sgrp{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:22px 0 4px}
+.tg{display:inline-flex;align-items:center;gap:10px;font-size:14px}
+.tg .tr{width:52px;height:30px;border-radius:15px;background:#5A5A5A;position:relative;transition:background .15s;flex:none}
+.tg .tr::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on .tr{background:var(--acc)}
+.tg.on .tr::after{left:25px}
+.tg .a,.tg .b{color:var(--mut)}
+.tg.on .b,.tg:not(.on) .a{color:#fff;font-weight:600}
+.seg{display:inline-flex;background:#353535;border-radius:10px;padding:3px}
+.seg button{padding:6px 12px;border-radius:8px;font-size:14px}
+.seg button.on{background:var(--acc);color:#fff}
+.intro{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;padding:24px 28px;max-width:100vw}
+.slide .art{width:min(260px,60vw);height:min(260px,60vw);margin:0 auto 28px;border-radius:40px;background:#454545;display:grid;place-items:center;color:var(--acc2)}
+.slide .art svg{width:55%;height:55%}
+.slide h1{font-size:30px;text-align:center;margin-bottom:10px}
+.slide p{text-align:center;color:#ddd;max-width:420px;margin:0 auto;font-size:17px}
+.pips{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.pips i{width:8px;height:8px;border-radius:4px;background:#666;transition:width .2s}
+.pips i.on{width:22px;background:var(--acc2)}
+.ibox{max-width:520px;width:100%;margin:0 auto;padding:12px 20px calc(20px + env(safe-area-inset-bottom))}
+.chk{display:flex;gap:8px;flex-wrap:wrap}
+.hist{background:var(--card);border-radius:14px;padding:12px;display:flex;gap:12px;width:100%;text-align:left}
+.hist .pic{width:44px;flex:none;aspect-ratio:1/2;border-radius:6px;background:#424242;display:grid;place-items:center;overflow:hidden}
+.hist .pic img{width:100%;height:100%;object-fit:cover}.hist .pic svg{width:70%}
+.mh{font-weight:600;margin:20px 0 8px;color:#ddd}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat .card b{display:block;font-size:24px}
+.tbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0}
+</style>
+
+<div id="app"><div class="top"><h1>WineVault</h1></div><p class="mut">Laddar din förvaring …</p></div>
+<div id="ov"></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase-2.45.4.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const YEAR = new Date().getFullYear();
+const kr = n => (n === '' || n === null || n === undefined || isNaN(+n)) ? '' : Math.round(+n).toLocaleString('sv-SE') + ' kr';
+const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+
+/* ---------- ikoner ---------- */
+const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  search: sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  x: sv('<path d="M18 6 6 18M6 6l12 12"/>'),
+  check: sv('<path d="M20 6 9 17l-5-5"/>'),
+  plus: sv('<path d="M12 5v14M5 12h14"/>'),
+  edit: sv('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  back: sv('<path d="m15 18-6-6 6-6"/>'),
+  filter: sv('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+  sort: sv('<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>'),
+  grid: sv('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'),
+  list: sv('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+  pin: sv('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+  trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  up: sv('<path d="m6 15 6-6 6 6"/>'),
+  down: sv('<path d="m6 9 6 6 6-6"/>'),
+  star: sv('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>', 1),
+  glass: sv('<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0z"/><path d="M12 13v7M8 21h8"/>'),
+  camera: sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  scan: sv('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>'),
+  copy: sv('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>'),
+  repeat: sv('<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'),
+  barrel: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 11Q11 24 16 37h16q5-13 0-26z" fill="currentColor"/><rect x="15" y="8" width="18" height="3.5" rx="1" fill="currentColor"/><rect x="15" y="36.5" width="18" height="3.5" rx="1" fill="currentColor"/><path d="M21 12v24M27 12v24" stroke="#333" stroke-width="1.5"/><rect x="12.5" y="21" width="23" height="6" fill="currentColor" stroke="#333" stroke-width="1.5"/><circle cx="18" cy="24" r="1.2" fill="#333"/><circle cx="24" cy="24" r="1.2" fill="#333"/><circle cx="30" cy="24" r="1.2" fill="#333"/></svg>`,
+  bottle: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 6h6v8c0 3 5 4 5 9v17a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V23c0-5 5-6 5-9z" fill="currentColor"/><rect x="18.5" y="27" width="11" height="9" rx="1" fill="#333"/></svg>`,
+  addScan: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 16V8h8M32 8h8v8M40 32v8h-8M16 40H8v-8"/><path d="M24 15v18M15 24h18" stroke-width="3.5"/></svg>`,
+  history: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 24a12 12 0 1 0 3.5-8.5"/><path d="M15.5 9.5v6h-6M24 17v7l5 4"/></svg>`,
+  corkscrew: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 6h10l-2 5h-6zM24 11v6M20 17h8l2 5v16H18V22zM19 20l-6-4M29 20l6-4"/><path d="M24 21l2.5 2.5-5 3 5 3-5 3 2.5 2.5" stroke-width="1.4"/><circle cx="12.5" cy="15.5" r="2" fill="currentColor"/><circle cx="35.5" cy="15.5" r="2" fill="currentColor"/></svg>`
+};
+const bottleArt = (color) => `<svg viewBox="0 0 48 96" aria-hidden="true"><path d="M20 4h8v22c0 6 8 8 8 18v44a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V44c0-10 8-12 8-18z" fill="${esc(color)}" opacity=".9"/><rect x="15" y="52" width="18" height="20" rx="2" fill="#f4f1ea" opacity=".85"/><rect x="20" y="4" width="8" height="8" fill="#2b2b2b" opacity=".5"/></svg>`;
+
+/* ---------- konstanter ---------- */
+const TYPES = [
+  {k:'rott', n:'Rött vin', s:'Rött', c:'#B85663'},
+  {k:'vitt', n:'Vitt vin', s:'Vitt', c:'#EFE2A8'},
+  {k:'rose', n:'Rosévin', s:'Rosé', c:'#F2BFCF'},
+  {k:'mouss', n:'Mousserande vin', s:'Mousserande', c:'#CFE6F2'},
+  {k:'sott', n:'Sött vin', s:'Sött', c:'#E8C27A'},
+  {k:'stark', n:'Starkvin', s:'Starkvin', c:'#B98A66'}
+];
+const TYPE = Object.fromEntries(TYPES.map(t => [t.k, t]));
+const FOODS = ['Nöt','Lamm','Vilt','Fläsk','Fågel','Fisk','Skaldjur','Ost','Pasta','Vegetariskt','Dessert','Aperitif'];
+const OCC = ['Vardag','Middag','Fest','Present'];
+const CELLF = {name:'Namn', origin:'Ursprung', vintage:'Årgång', producer:'Producent', grape:'Druva'};
+const SORTS = {drink:'Drick först', name:'Namn A–Ö', vintage:'Äldst årgång', vintageNew:'Nyast årgång', price:'Lägst pris', priceHi:'Högst pris', added:'Senast inlagd', place:'Plats'};
+
+function defaults() {
+  return {
+    v: 1,
+    profile: {name: ''},
+    settings: {moveMode:'drag', typeColors:{}, cellText:['name','origin','vintage'], defaultView:'labels', defaultSort:'drink', guessWindow:true, soonMonths:12, scanDirect:false, autoLight:false, sens:'medel', vibrate:true, remindRating:true, introSeen:false},
+    places: [], wines: {}, bottles: [], history: [], buyAgain: []
+  };
+}
+function merge(d) {
+  const b = defaults();
+  if (!d || typeof d !== 'object') return b;
+  return {...b, ...d, profile:{...b.profile, ...(d.profile||{})}, settings:{...b.settings, ...(d.settings||{})},
+    places: Array.isArray(d.places) ? d.places : [], wines: d.wines && typeof d.wines === 'object' ? d.wines : {},
+    bottles: Array.isArray(d.bottles) ? d.bottles : [], history: Array.isArray(d.history) ? d.history : [], buyAgain: Array.isArray(d.buyAgain) ? d.buyAgain : []};
+}
+
+/* ---------- lagring ---------- */
+const LS = 'winevault.v1';
+const CFG = window.WV_CONFIG && window.WV_CONFIG.url && window.supabase ? window.WV_CONFIG : null;
+let S = defaults(), DB = null, UID = null, storeMode = CFG ? 'moln' : 'local', saveT = null, saving = false, dirty = false;
+if (!CFG) { try { const t = localStorage.getItem(LS); if (t) S = merge(JSON.parse(t)); } catch (e) {} }
+const imgCache = {}, imgPending = {};
+
+/* Supabase (etapp 2) */
+let SB = null, ME = null, HH = null, HHS = [], ROLE = 'owner', CANLAYOUT = true, SNAP = null, pushing = false, pushT = null, offline = false, refT = null, chan = null, lastSettings = '', lastName = '', lockT = null, hadPending = false;
+const cloud = () => !!SB && !!HH;
+const TABLES = ['places','sections','racks','wines','bottles','history','buy_again'];
+const emptySnap = () => Object.fromEntries(TABLES.map(t => [t, {}]));
+const isNetErr = e => !!e && (e instanceof TypeError || /fetch|network|load failed|offline/i.test(String(e.message || e)));
+
+function rowsOf() {
+  const R = emptySnap();
+  S.places.forEach((p, i) => {
+    R.places[p.id] = {id: p.id, household_id: HH, name: p.name, sort: i};
+    p.sections.forEach((s, j) => {
+      R.sections[s.id] = {id: s.id, household_id: HH, place_id: p.id, name: s.name, wall: ['left','back','right','free'].includes(s.wall) ? s.wall : 'right', sort: j};
+      s.racks.forEach((r, k) => { R.racks[r.id] = {id: r.id, household_id: HH, section_id: s.id, name: r.name || '', kind: r.kind === 'free' ? 'free' : 'grid', x: r.x || 3, y: r.y || 3, cap: r.cap || 6, sort: k}; });
+    });
+  });
+  for (const w of Object.values(S.wines)) { const {id, ...d} = w; R.wines[id] = {id, household_id: HH, ean: w.ean || null, data: d}; }
+  for (const b of S.bottles) R.bottles[b.id] = {id: b.id, household_id: HH, wine_id: b.wineId, rack_id: b.loc ? b.loc.rack : null, r: b.loc && b.loc.r != null && b.loc.r !== '' ? +b.loc.r : null, c: b.loc && b.loc.c != null && b.loc.c !== '' ? +b.loc.c : null};
+  for (const h of S.history) R.history[h.id] = {id: h.id, household_id: HH, wine_id: h.wineId, date: h.date || today(), ratings: h.ratings || {}, occasion: h.occasion || '', food: h.food || '', note: h.note || '', price: h.price === '' || h.price == null || isNaN(+h.price) ? null : +h.price, snooze: !!h.snooze};
+  for (const w of S.buyAgain) if (S.wines[w]) R.buy_again[w] = {household_id: HH, wine_id: w};
+  return R;
+}
+function diffOf() {
+  const cur = rowsOf(), ups = {}, dels = {}; let n = 0;
+  for (const t of TABLES) {
+    ups[t] = Object.entries(cur[t]).filter(([k, row]) => JSON.stringify(SNAP[t][k]) !== JSON.stringify(row));
+    dels[t] = Object.keys(SNAP[t]).filter(k => !cur[t][k]);
+    n += ups[t].length + dels[t].length;
+  }
+  return {ups, dels, n};
+}
+const pendingCount = () => cloud() && SNAP ? diffOf().n : 0;
+function cacheLocal() {
+  if (!HH) return;
+  try { localStorage.setItem('wv2.' + HH, JSON.stringify({S: {places: S.places, wines: S.wines, bottles: S.bottles, history: S.history, buyAgain: S.buyAgain}, snap: SNAP})); } catch (e) {}
+}
+async function push() {
+  if (!cloud() || pushing || !SNAP) return;
+  if (!navigator.onLine) { offline = true; updateSync(); return; }
+  pushing = true; let retry = false;
+  try {
+    const {ups, dels} = diffOf();
+    for (const t of TABLES) {
+      if (!ups[t].length) continue;
+      if (t === 'bottles') {
+        for (const [k, row] of ups[t]) {
+          const {error} = await SB.from(t).upsert(row);
+          if (error) {
+            if (isNetErr(error)) throw error;
+            if (error.code === '23505' || /rack_full|slot_outside/.test(error.message || '')) {
+              const b = S.bottles.find(x => x.id === k); if (b) b.loc = null; retry = true;
+              toast('Platsen togs precis av en annan medlem. Flaskan ligger nu bland oplacerade.'); continue;
+            }
+            throw error;
+          }
+          SNAP[t][k] = row;
+        }
+      } else {
+        const {error} = await SB.from(t).upsert(ups[t].map(x => x[1]), t === 'buy_again' ? {onConflict: 'household_id,wine_id'} : undefined);
+        if (error) throw error;
+        ups[t].forEach(([k, row]) => { SNAP[t][k] = row; });
+      }
+    }
+    for (const t of TABLES.slice().reverse()) {
+      if (!dels[t].length) continue;
+      const q = t === 'buy_again' ? SB.from(t).delete().eq('household_id', HH).in('wine_id', dels[t]) : SB.from(t).delete().in('id', dels[t]);
+      const {error} = await q; if (error) throw error;
+      dels[t].forEach(k => { delete SNAP[t][k]; });
+    }
+    offline = false;
+  } catch (e) {
+    if (isNetErr(e)) offline = true;
+    else { console.warn('WineVault sync', e); toast(e && (e.code === '42501' || /row-level security|permission/i.test(e.message || '')) ? 'Du har inte behörighet att göra den ändringen.' : 'Ändringen kunde inte sparas. Hämtar senaste versionen.'); scheduleRefetch(true); }
+  }
+  pushing = false; cacheLocal();
+  if (retry) { render(); setTimeout(push, 200); }
+  updateSync();
+}
+function updateSync() {
+  const n = pendingCount(), el = $('#sync');
+  if (el) {
+    el.hidden = !(offline && n);
+    el.textContent = `Du är offline – ändringen är sparad i telefonen och sparas i databasen när du är uppkopplad igen (${n} väntar).`;
+  }
+  if (hadPending && !n && !offline) toast('Alla ändringar är sparade.');
+  hadPending = offline && n > 0;
+}
+window.addEventListener('online', () => { offline = false; push(); });
+window.addEventListener('offline', () => { offline = true; updateSync(); });
+async function fetchAll() {
+  const res = await Promise.all(TABLES.map(t => SB.from(t).select('*').eq('household_id', HH)));
+  for (const x of res) if (x.error) throw x.error;
+  const [pl, se, ra, wi, bo, hi, ba] = res.map(x => x.data || []);
+  const by = a => a.slice().sort((x, y) => x.sort - y.sort);
+  S.places = by(pl).map(p => ({id: p.id, name: p.name, sections: by(se.filter(s => s.place_id === p.id)).map(s => ({id: s.id, name: s.name, wall: s.wall, racks: by(ra.filter(r => r.section_id === s.id)).map(r => ({id: r.id, name: r.name, kind: r.kind, x: r.x, y: r.y, cap: r.cap}))}))}));
+  S.wines = {}; wi.forEach(w => { S.wines[w.id] = {...(w.data || {}), id: w.id}; });
+  S.bottles = bo.map(b => ({id: b.id, wineId: b.wine_id, loc: b.rack_id ? (b.r == null ? {rack: b.rack_id} : {rack: b.rack_id, r: b.r, c: b.c}) : null}));
+  S.history = hi.map(h => ({id: h.id, wineId: h.wine_id, date: h.date, ratings: h.ratings || {}, occasion: h.occasion, food: h.food, note: h.note, price: h.price == null ? '' : String(h.price), snooze: h.snooze}));
+  S.buyAgain = ba.map(x => x.wine_id);
+  SNAP = rowsOf(); offline = false; cacheLocal();
+}
+function scheduleRefetch(force) {
+  clearTimeout(refT);
+  refT = setTimeout(async () => {
+    const ae = document.activeElement;
+    if (drag || sdrag || (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) return scheduleRefetch(force);
+    try {
+      if (!force && pendingCount()) { await push(); if (pendingCount()) return; }
+      await fetchAll(); render();
+    } catch (e) { if (isNetErr(e)) { offline = true; updateSync(); } }
+  }, force ? 50 : 800);
+}
+function subscribe() {
+  if (chan) SB.removeChannel(chan);
+  chan = SB.channel('hh-' + HH);
+  for (const t of TABLES) chan.on('postgres_changes', {event: '*', schema: 'public', table: t, filter: `household_id=eq.${HH}`}, () => scheduleRefetch());
+  chan.subscribe();
+}
+async function bootCloud() {
+  SB = window.supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: true}});
+  UI.auth = 'loading'; render();
+  const {data} = await SB.auth.getSession();
+  if (!data || !data.session) { UI.auth = 'login'; render(); return; }
+  await afterLogin();
+}
+async function afterLogin() {
+  try {
+    const {data: {user}} = await SB.auth.getUser();
+    if (!user) { UI.auth = 'login'; render(); return; }
+    const {data: prof} = await SB.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    ME = prof || {id: user.id, username: (user.email || '').split('@')[0], display_name: '', is_app_admin: false, must_change_pw: false};
+    if (ME.must_change_pw) { UI.auth = 'pw'; render(); return; }
+    const {data: ms} = await SB.from('memberships').select('household_id, role, can_layout, households(name)').eq('user_id', user.id);
+    HHS = (ms || []).map(m => ({id: m.household_id, name: m.households ? m.households.name : 'Hushåll', role: m.role, can_layout: m.can_layout}));
+    const {data: us} = await SB.from('user_settings').select('data').eq('user_id', user.id).maybeSingle();
+    if (us && us.data) S.settings = {...defaults().settings, ...us.data};
+    lastSettings = JSON.stringify(S.settings);
+    S.profile.name = ME.display_name || ME.username; lastName = S.profile.name;
+    UI.sort = S.settings.defaultSort; UI.view = S.settings.defaultView;
+    if (!HHS.length) { HH = null; UI.auth = 'nohh'; render(); return; }
+    let pick = null; try { pick = localStorage.getItem('wv2.hh'); } catch (e) {}
+    await openHousehold((HHS.find(x => x.id === pick) || HHS[0]).id);
+  } catch (e) {
+    if (isNetErr(e) && HH) { offline = true; UI.auth = null; render(); } else { UI.auth = 'login'; UI.authErr = 'Kunde inte ansluta. Kontrollera uppkopplingen.'; render(); }
+  }
+}
+async function openHousehold(id) {
+  const h = HHS.find(x => x.id === id); if (!h) return;
+  HH = id; ROLE = h.role; CANLAYOUT = h.role === 'owner' || (h.role === 'member' && h.can_layout);
+  try { localStorage.setItem('wv2.hh', id); } catch (e) {}
+  S.places = []; S.wines = {}; S.bottles = []; S.history = []; S.buyAgain = []; SNAP = emptySnap();
+  try { const c = JSON.parse(localStorage.getItem('wv2.' + id) || 'null'); if (c && c.S && c.snap) { Object.assign(S, c.S); SNAP = c.snap; } } catch (e) {}
+  UI.auth = null; UI.place = null; UI.section = null; UI.wall = null; UI.edit = false; UI.intro = !S.settings.introSeen; render();
+  try { if (pendingCount()) await push(); if (!pendingCount()) await fetchAll(); render(); }
+  catch (e) { if (isNetErr(e)) { offline = true; updateSync(); } }
+  subscribe();
+}
+async function signOut() { try { if (chan) SB.removeChannel(chan); await SB.auth.signOut(); } catch (e) {} HH = null; ME = null; HHS = []; SNAP = null; S = defaults(); UI.auth = 'login'; UI.settings = false; UI.admin = false; render(); }
+function saveCloudMeta() {
+  const st = JSON.stringify(S.settings);
+  if (st !== lastSettings && ME) { lastSettings = st; SB.from('user_settings').upsert({user_id: ME.id, data: S.settings}).then(() => {}, () => {}); }
+  if (S.profile.name && S.profile.name !== lastName && ME) { lastName = S.profile.name; ME.display_name = S.profile.name; SB.from('profiles').update({display_name: S.profile.name}).eq('id', ME.id).then(() => {}, () => {}); }
+}
+
+function save() {
+  if (SB) { saveCloudMeta(); if (cloud()) { cacheLocal(); clearTimeout(pushT); pushT = setTimeout(push, 400); setTimeout(updateSync, 0); } return; }
+  try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+  if (!DB) return;
+  dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 700);
+}
+async function flush() {
+  if (!DB || saving || !dirty) return;
+  saving = true; dirty = false;
+  try { await DB.doc(`data/users/${UID}/state`).set({json: JSON.stringify(S), at: Date.now()}); }
+  catch (e) { if (e && e.code === 'quota_exceeded') toast('Lagringen är full. Exportera och rensa gamla data.'); }
+  saving = false; if (dirty) flush();
+}
+async function connectDb() {
+  if (CFG) return;
+  try {
+    const c = window.claude; if (!c || !c.use) return;
+    const db = await c.use('db'); const u = await c.use('user');
+    if (!db || !u) return;
+    const id = await u.id(); if (!id) return;
+    const snap = await db.doc(`data/users/${id}/state`).get();
+    DB = db; UID = id; storeMode = 'konto';
+    if (snap.exists && snap.data() && snap.data().json) {
+      S = merge(JSON.parse(snap.data().json));
+      try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+    } else if (hasData()) { dirty = true; flush(); }
+    if (!S.settings.introSeen) UI.intro = true;
+    render();
+  } catch (e) { DB = null; }
+}
+const hasData = () => S.places.length || Object.keys(S.wines).length;
+
+const imgPath = wid => `${HH}/${wid}.jpg`;
+function setImg(wid, data) {
+  imgCache[wid] = data;
+  if (cloud()) {
+    fetch(data).then(r => r.blob()).then(blob => SB.storage.from('labels').upload(imgPath(wid), blob, {upsert: true, contentType: 'image/jpeg'})).then(r => { if (r && r.error) toast('Bilden kunde inte laddas upp. Försök igen senare.'); }).catch(() => toast('Bilden sparas när du är uppkopplad.'));
+    return;
+  }
+  try { localStorage.setItem('wvimg.' + wid, data); } catch (e) {}
+  if (DB) DB.doc(`data/users/${UID}/img-${wid}`).set({d: data}).catch(() => {});
+}
+function getImg(w) {
+  if (!w || !w.img) return null;
+  if (imgCache[w.id]) return imgCache[w.id];
+  if (cloud()) {
+    if (!imgPending[w.id]) { imgPending[w.id] = 1; SB.storage.from('labels').createSignedUrl(imgPath(w.id), 60 * 60 * 24).then(({data}) => { if (data && data.signedUrl) { imgCache[w.id] = data.signedUrl; render(); } }).catch(() => { imgPending[w.id] = 0; }); }
+    return null;
+  }
+  try { const t = localStorage.getItem('wvimg.' + w.id); if (t) { imgCache[w.id] = t; return t; } } catch (e) {}
+  if (DB && !imgPending[w.id]) {
+    imgPending[w.id] = 1;
+    DB.doc(`data/users/${UID}/img-${w.id}`).get().then(s => { if (s.exists && s.data().d) { imgCache[w.id] = s.data().d; render(); } }).catch(() => {});
+  }
+  return null;
+}
+const picHtml = w => { const i = getImg(w); return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt="">` : bottleArt(typeColor(w && w.type)); };
+
+/* ---------- uppslag ---------- */
+const typeColor = k => (S.settings.typeColors && S.settings.typeColors[k]) || (TYPE[k] ? TYPE[k].c : '#9a9a9a');
+function allRacks() { const out = []; for (const p of S.places) for (const s of p.sections) for (const r of s.racks) out.push({p, s, r}); return out; }
+function findRack(id) { for (const p of S.places) for (const s of p.sections) { const r = s.racks.find(x => x.id === id); if (r) return {p, s, r}; } return null; }
+const bottlesIn = rid => S.bottles.filter(b => b.loc && b.loc.rack === rid);
+const unplaced = () => S.bottles.filter(b => !b.loc);
+const wineOf = b => S.wines[b.wineId];
+const bottlesOf = wid => S.bottles.filter(b => b.wineId === wid);
+const isBig = w => w && +w.volume >= 1000;
+function rackCap(r) { return r.kind === 'free' ? r.cap : r.x * r.y; }
+function sectionCount(s) { let n = 0, cap = 0; for (const r of s.racks) { n += bottlesIn(r.id).length; cap += rackCap(r); } return {n, cap}; }
+function freeSlots(r, w) {
+  if (isBig(w) && r.kind !== 'free') return [];
+  const bs = bottlesIn(r.id);
+  if (r.kind === 'free') return bs.length < r.cap ? [{rack:r.id}] : [];
+  const used = new Set(bs.map(b => b.loc.r + ',' + b.loc.c)); const out = [];
+  for (let y = 0; y < r.y; y++) for (let x = 0; x < r.x; x++) if (!used.has(y + ',' + x)) out.push({rack:r.id, r:y, c:x});
+  return out;
+}
+function rackLabel(s, r) { const i = s ? s.racks.indexOf(r) : -1; return (i >= 0 ? `Våning ${i + 1}` : 'Ställ') + (r.name ? ` | ${r.name}` : ''); }
+function locText(b) {
+  if (!b || !b.loc) return 'Oplacerad';
+  const f = findRack(b.loc.rack); if (!f) return 'Oplacerad';
+  return `${f.p.name} › ${f.s.name} › ${rackLabel(f.s, f.r)}`;
+}
+function windowOf(w) {
+  if (w.drinkFrom || w.drinkTo) return {from: +w.drinkFrom || null, to: +w.drinkTo || null, guess:false};
+  if (!S.settings.guessWindow) return null;
+  const base = +w.vintage || (w.added ? +w.added.slice(0,4) : YEAR);
+  const st = (w.style || '').toLowerCase(); let a = 1, z = 4;
+  if (w.type === 'rott') { if (/kraftig|stram|fyllig/.test(st)) { a = 4; z = 15; } else if (/lätt|mjuk/.test(st)) { a = 0; z = 4; } else { a = 2; z = 8; } }
+  else if (w.type === 'vitt') { if (/fyllig|ek|rik/.test(st)) { a = 1; z = 8; } else { a = 0; z = 5; } }
+  else if (w.type === 'rose') { a = 0; z = 2; }
+  else if (w.type === 'mouss') { if (+w.vintage) { a = 3; z = 12; } else { a = 0; z = 2; } }
+  else if (w.type === 'sott') { a = 2; z = 15; }
+  else if (w.type === 'stark') { a = 0; z = 20; }
+  return {from: base + a, to: base + z, guess: true};
+}
+function drinkStatus(w) {
+  const d = windowOf(w); if (!d) return {k:'none', t:'Drickfönster saknas'};
+  const span = d.guess ? ' (uppskattat)' : '';
+  if (d.to && d.to < YEAR) return {k:'past', t:`Borde ha druckits ${d.to}${span}`, d};
+  if (d.from && d.from > YEAR) return {k:'notyet', t:`Redo från ${d.from}${span}`, d};
+  if (d.to && (d.to - YEAR) * 12 <= S.settings.soonMonths) return {k:'soon', t:`Drick snart – senast ${d.to}${span}`, d};
+  return {k:'ready', t:`Redo att drickas${d.to ? ' till ' + d.to : ''}${span}`, d};
+}
+const origin = w => w.region || w.country || '';
+const avgRating = wid => { const r = []; for (const h of S.history) if (h.wineId === wid) for (const v of Object.values(h.ratings || {})) if (v) r.push(v); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0; };
+const pendingRatings = () => S.history.filter(h => !Object.values(h.ratings || {}).some(v => v));
+
+/* ---------- UI-tillstånd ---------- */
+const UI = {tab:'forv', place:null, section:null, edit:false, sel:null, placing:null, flash:[], wine:null, q:'', chip:'alla', filt:{country:[], grape:[], food:[], place:[], drunk:false}, sort:S.settings.defaultSort, view:S.settings.defaultView, add:null, hchip:'alla', hq:'', settings:false, intro:!S.settings.introSeen, ov:null};
+let toastT = null;
+
+/* ---------- toast med ångra ---------- */
+function toast(text, undo) {
+  clearTimeout(toastT);
+  let el = $('#toast'); if (el) el.remove();
+  el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span></span>` + (undo ? `<button class="btn pri" type="button">Ångra ${IC.repeat}</button>` : '');
+  el.firstChild.textContent = text; document.body.appendChild(el);
+  const kill = () => { el.remove(); };
+  const arm = () => { toastT = setTimeout(kill, 5000); };
+  if (undo) el.querySelector('button').onclick = () => { undo(); kill(); save(); render(); };
+  el.addEventListener('pointerdown', () => clearTimeout(toastT));
+  el.addEventListener('pointerup', arm); el.addEventListener('pointercancel', arm);
+  arm();
+}
+
+/* ---------- dialoger ---------- */
+function confirmDlg(title, text, ok, fn, danger) {
+  UI.ov = {k:'confirm', title, text, ok, fn, danger}; renderOv();
+}
+function closeOv() { UI.ov = null; renderOv(); }
+
+/* ---------- render ---------- */
+function render() {
+  const app = $('#app');
+  if (UI.auth) { app.innerHTML = vAuth(); renderOv(); const f = document.querySelector('#lu,#p1'); if (f && !f.value) f.focus(); return; }
+  let main = SB ? '<div id="sync" class="syncbar" role="status" hidden></div>' : '';
+  if (UI.tab === 'forv') main += vForv();
+  else if (UI.tab === 'viner') main += vViner();
+  else if (UI.tab === 'add') main += vAdd();
+  else main += vHist();
+  const pend = pendingRatings().length;
+  const tabs = [['forv','Förvaring',IC.barrel],['viner','Viner',IC.bottle],['add','Lägg till',IC.addScan],['hist','Historik',IC.history]];
+  app.innerHTML = main + `<nav class="tabs" aria-label="Huvudmeny"><div class="in">${tabs.map(([k, n, i]) => `<button class="tab${UI.tab === k ? ' on' : ''}" data-a="tab" data-v="${k}" aria-current="${UI.tab === k ? 'page' : 'false'}">${n}${i}${k === 'hist' && pend ? `<span class="badge">${pend}</span>` : ''}</button>`).join('')}</div></nav>` + barHtml();
+  if (UI.tab === 'viner') renderWineList();
+  renderOv();
+  if (SB) updateSync();
+}
+
+/* ---------- Förvaring ---------- */
+function curPlace() { let p = S.places.find(x => x.id === UI.place); if (!p) { p = S.places[0] || null; UI.place = p ? p.id : null; } return p; }
+function vForv() {
+  const p = curPlace();
+  let h = `<div class="top"><h1>Förvaring</h1><div class="row">${S.places.length && (!cloud() || CANLAYOUT) ? `<button class="ib" data-a="editToggle" aria-label="${UI.edit ? 'Avsluta redigering' : 'Redigera förvaringen'}">${UI.edit ? IC.check : IC.edit}</button>` : ''}<button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div></div>`;
+  if (!S.places.length) {
+    return h + `<div class="empty">${IC.barrel}<h2>Bygg din första förvaringsplats</h2><p class="mut">Skapa till exempel "Källaren" och lägg in dina vinställ, så att appen ser ut som det gör när du kliver in.</p><div class="list" style="max-width:320px;margin:20px auto 0"><button class="btn pri full" data-a="newPlace">Skapa förvaringsplats ${IC.plus}</button><button class="btn full" data-a="sample">Prova med exempeldata</button></div></div>`;
+  }
+  h += `<div class="chips">${S.places.map(x => `<button class="chip${x.id === p.id ? ' on' : ''}" data-a="place" data-id="${x.id}">${esc(x.name)}</button>`).join('')}${UI.edit ? `<button class="chip" data-a="newPlace">+ Ny plats</button>` : ''}</div>`;
+  if (UI.edit) h += `<div class="editbar"><div class="sp"><b>Redigeringsläge</b><div class="sm">Här möblerar du om ställ. Flaskorna följer med.</div></div><button class="btn pri" data-a="editToggle">Klar ${IC.check}</button></div>`;
+  const pr = pendingRatings().filter(h => !h.snooze)[0];
+  if (pr && S.settings.remindRating && !UI.edit && !UI.sel && !UI.section && !(cloud() && ROLE === 'reader')) {
+    const w = S.wines[pr.wineId];
+    if (w) h += `<div class="card remind"><div class="sp"><div class="sm mut">Hur var den?</div><b>${esc(w.name)} ${esc(w.vintage || '')}</b></div><div class="stars">${[1,2,3,4,5].map(i => `<button data-a="quickRate" data-id="${pr.id}" data-v="${i}" aria-label="${i} stjärnor">${IC.star}</button>`).join('')}</div><button class="ib" data-a="dismissRemind" data-id="${pr.id}" aria-label="Stäng">${IC.x}</button></div>`;
+  }
+  const un = unplaced();
+  if (un.length && !UI.edit) h += `<button class="card row" style="width:100%;margin-bottom:12px" data-a="unplacedList"><span class="badge">${un.length}</span><span class="sp" style="text-align:left">Oplacerade flaskor</span>${IC.down.replace('<svg', '<svg style="width:20px;transform:rotate(-90deg)"')}</button>`;
+  if (!UI.section || !p.sections.find(s => s.id === UI.section)) { UI.section = null; h += UI.wall && WALLS[UI.wall] ? vWall(p, UI.wall) : vSections(p); }
+  else h += vSection(p, p.sections.find(s => s.id === UI.section));
+  return h;
+}
+const WALLS = {left:'Vänster vägg', back:'Bakre vägg', right:'Höger vägg', free:'Fristående'};
+const wallOf = s => WALLS[s.wall] ? s.wall : 'right';
+const wallSecs = (p, w) => p.sections.filter(s => wallOf(s) === w);
+const viewOrder = (p, w) => { const a = wallSecs(p, w); return w === 'right' ? a.slice().reverse() : a; };
+function selWine() { return UI.sel ? wineOf(S.bottles.find(b => b.id === UI.sel) || {}) : null; }
+function secTile(s, selW) {
+  const {n, cap} = sectionCount(s);
+  const dots = s.racks.flatMap(r => bottlesIn(r.id)).slice(0, 18).map(b => `<i class="dot" style="background:${esc(typeColor((wineOf(b) || {}).type))}"></i>`).join('');
+  const hl = selW && s.racks.some(r => freeSlots(r, selW).length);
+  return `<button class="sec c${hl ? ' hl' : ''}" data-a="openSection" data-id="${s.id}" data-sid="${s.id}"><span class="n">${esc(s.name)}</span><span class="sm mut">${n}/${cap}</span><span class="meter"><i style="width:${cap ? Math.round(n / cap * 100) : 0}%"></i></span><span class="dots">${dots}</span></button>`;
+}
+function vSections(p) {
+  const selW = selWine();
+  let h = `<div class="row" style="margin:6px 0 4px"><h2 class="sp" style="margin:0">${esc(p.name)}</h2>${UI.edit ? `<button class="btn ghost" data-a="renamePlace">${IC.edit} Byt namn</button>` : ''}</div><p class="sm mut" style="margin:0 0 10px">${UI.edit ? 'Håll fingret på en sektion och dra den till en ny plats, även till en annan vägg.' : UI.sel ? 'Gröna sektioner har lediga platser.' : 'Sett uppifrån, med dörren nederst. Tryck på en vägg eller en sektion.'}</p>`;
+  const col = (w) => {
+    const secs = wallSecs(p, w).slice().reverse();
+    return `<div class="wcol" data-wall="${w}" data-axis="y" data-rev="1"><button class="wlab" data-a="openWall" data-v="${w}">${WALLS[w]} ›</button>${secs.map(s => secTile(s, selW)).join('')}${UI.edit ? `<button class="addsec" data-a="newSection" data-v="${w}">+ Sektion</button>` : ''}</div>`;
+  };
+  const hasL = wallSecs(p, 'left').length || UI.edit, hasR = wallSecs(p, 'right').length || UI.edit;
+  const back = wallSecs(p, 'back'), free = wallSecs(p, 'free');
+  h += `<div class="room" style="grid-template-columns:${hasL ? 'minmax(0,1fr)' : '14px'} minmax(0,${back.length || free.length || UI.edit ? '1.15fr' : '.6fr'}) ${hasR ? 'minmax(0,1fr)' : '14px'}">`
+    + (hasL ? col('left') : '<div></div>')
+    + `<div class="mid">${back.length || UI.edit ? `<div class="wcol"><button class="wlab" data-a="openWall" data-v="back">${WALLS.back} ›</button><div class="brow" data-wall="back" data-axis="x" data-rev="0">${back.map(s => secTile(s, selW)).join('')}</div>${UI.edit ? `<button class="addsec" data-a="newSection" data-v="back">+ Sektion</button>` : ''}</div>` : ''}<div class="floor" data-wall="free" data-axis="y" data-rev="0">${free.length || UI.edit ? `<button class="wlab" data-a="openWall" data-v="free">${WALLS.free} ›</button>` : ''}${free.map(s => secTile(s, selW)).join('')}${UI.edit ? `<button class="addsec" data-a="newSection" data-v="free">+ Sektion</button>` : ''}</div></div>`
+    + (hasR ? col('right') : '<div></div>') + `</div><div class="door"><i></i><span>${IC.up.replace('<svg', '<svg style="width:16px"')} Dörr</span><i></i></div>`;
+  if (!p.sections.length && !UI.edit) h += `<div style="margin-top:14px"><p class="mut sm">Inga sektioner än. En sektion är en del av en vägg där ett eller flera ställ står.</p><button class="btn pri" data-a="editToggle">Börja bygga ${IC.edit}</button></div>`;
+  if (UI.edit) h += `<div style="margin-top:16px"><button class="btn dan" data-a="deletePlace">${IC.trash} Ta bort ${esc(p.name)}</button></div>`;
+  return h;
+}
+function vWall(p, w) {
+  const secs = viewOrder(p, w), selW = selWine();
+  let h = `<div class="crumb"><button data-a="crumbRoom">${esc(p.name)}</button> › <b>${WALLS[w]}</b></div><div class="row" style="margin:2px 0 4px"><button class="ib" data-a="crumbRoom" aria-label="Tillbaka till rummet">${IC.back}</button><h2 class="sp" style="margin:0">${WALLS[w]}</h2>${miniMap(p, null, w)}</div><p class="sm mut" style="margin:0 0 12px">${w === 'free' ? 'Sektioner som står fritt i rummet.' : 'Som du ser väggen när du står i rummet, från vänster till höger.'}</p>`;
+  if (!secs.length) return h + `<p class="mut">Inga sektioner på den här väggen.${UI.edit ? '' : ' Lägg till i redigeringsläget.'}</p>` + (UI.edit ? `<button class="btn pri" data-a="newSection" data-v="${w}">Ny sektion ${IC.plus}</button>` : '');
+  h += `<div class="wall" data-wall="${w}" data-axis="x" data-rev="${w === 'right' ? 1 : 0}">` + secs.map(s => {
+    const hl = selW && s.racks.some(r => freeSlots(r, selW).length);
+    return `<button class="wsec${hl ? ' hl' : ''}" data-a="openSection" data-id="${s.id}" data-sid="${s.id}"><b>${esc(s.name)}</b><span class="sm mut">${sectionCount(s).n}/${sectionCount(s).cap} flaskor</span>${s.racks.slice().reverse().map(r => {
+      if (r.kind === 'free') { const n = bottlesIn(r.id).length; return `<span class="mrack fr"><span class="sm">${esc(rackLabel(s, r))} ${n}/${r.cap}</span></span>`; }
+      const m = {}; bottlesIn(r.id).forEach(b => m[b.loc.r + ',' + b.loc.c] = b); let c = '';
+      for (let y = r.y - 1; y >= 0; y--) for (let x = 0; x < r.x; x++) { const b = m[y + ',' + x]; c += `<i style="background:${b ? esc(typeColor((wineOf(b) || {}).type)) : '#5a5a5a'}"></i>`; }
+      return `<span class="mrack" style="grid-template-columns:repeat(${r.x},1fr)">${c}</span>`;
+    }).join('')}</button>`;
+  }).join('') + `</div>`;
+  return h;
+}
+function miniMap(p, cur, wall) {
+  const blk = (s) => `<i class="${s.id === cur ? 'on' : ''}"></i>`;
+  const col = w => wallSecs(p, w).slice().reverse().map(blk).join('');
+  return `<button class="mini" data-a="crumbRoom" aria-label="Visa hela ${esc(p.name)}"><span class="mc${wall === 'left' ? ' cw' : ''}">${col('left')}</span><span class="mm"><span class="mb${wall === 'back' ? ' cw' : ''}">${wallSecs(p, 'back').map(blk).join('')}</span><span class="mf">${wallSecs(p, 'free').map(blk).join('')}</span></span><span class="mc${wall === 'right' ? ' cw' : ''}">${col('right')}</span></button>`;
+}
+function cellLines(w) {
+  const f = S.settings.cellText.length ? S.settings.cellText : ['name'];
+  return f.map((k, i) => { const v = k === 'name' ? w.name : k === 'origin' ? origin(w) : k === 'vintage' ? (w.vintage || 'utan årgång') : k === 'producer' ? w.producer : w.grape; return v ? (i === 0 ? `<b>${esc(v)}</b>` : `<span>${esc(v)}</span>`) : ''; }).join('');
+}
+function vSection(p, s) {
+  const selB = UI.sel ? S.bottles.find(b => b.id === UI.sel) : null, selW = selB ? wineOf(selB) : null;
+  const wl = wallOf(s), vo = viewOrder(p, wl), vi = vo.indexOf(s), prev = vo[vi - 1], next = vo[vi + 1];
+  let h = `<div class="crumb"><button data-a="crumbRoom">${esc(p.name)}</button> › <button data-a="openWall" data-v="${wl}">${WALLS[wl]}</button> ›</div><div class="row" style="margin:2px 0 12px"><h2 class="sp" style="margin:0">${esc(s.name)}</h2>${UI.edit ? `<button class="ib" data-a="renameSection" aria-label="Byt namn på sektionen">${IC.edit}</button><button class="ib" data-a="deleteSection" aria-label="Ta bort sektionen">${IC.trash}</button>` : ''}${miniMap(p, s.id, wl)}</div>`;
+  if (UI.edit) h += `<div class="card" style="margin-bottom:12px"><span class="lbl" style="margin-top:0">Står vid</span><span class="seg">${Object.entries(WALLS).map(([k, n]) => `<button class="${wl === k ? 'on' : ''}" data-a="setWall" data-v="${k}">${n.replace(' vägg', '')}</button>`).join('')}</span>${wl !== 'free' ? `<div class="row" style="margin-top:10px"><span class="sm sp">Ordning längs väggen</span><button class="btn" data-a="secMove" data-v="-1" ${wallSecs(p, wl).indexOf(s) ? '' : 'disabled style="opacity:.4"'}>${wl === 'back' ? 'Vänster' : 'Närmare dörren'}</button><button class="btn" data-a="secMove" data-v="1" ${wallSecs(p, wl).indexOf(s) < wallSecs(p, wl).length - 1 ? '' : 'disabled style="opacity:.4"'}>${wl === 'back' ? 'Höger' : 'Längre in'}</button></div>` : ''}</div>`;
+  if (UI.edit) h += `<button class="btn pri full" style="margin-bottom:12px" data-a="addRack">Lägg till ställ ${IC.plus}</button>`;
+  if (!s.racks.length) h += `<div class="empty" style="padding:24px"><p class="mut">Inga ställ i den här sektionen.</p>${UI.edit ? '' : `<button class="btn pri" data-a="editToggle">Lägg till ställ ${IC.edit}</button>`}</div>`;
+  const racks = s.racks.map((r, i) => ({r, i})).reverse();
+  for (const {r, i} of racks) {
+    const bs = bottlesIn(r.id);
+    const free = selW ? new Set(freeSlots(r, selW).map(f => f.r + ',' + f.c)) : new Set();
+    h += `<div class="rack${UI.edit ? ' editing' : ''}"><div class="rhead"><h3>${esc(rackLabel(s, r))}</h3><span class="sm mut">${r.kind === 'free' ? `Fri förvaring · ${bs.length}/${r.cap}` : `${r.x} × ${r.y} · ${bs.length}/${r.x * r.y}`}</span></div>`;
+    if (UI.edit) {
+      h += `<div class="row wrap" style="margin-bottom:10px">` + (r.kind === 'free'
+        ? `<span class="sm">Plats för</span><span class="step"><button data-a="dim" data-id="${r.id}" data-d="cap" data-v="-1" aria-label="Minska">−</button><b>${r.cap}</b><button data-a="dim" data-id="${r.id}" data-d="cap" data-v="1" aria-label="Öka">+</button></span>`
+        : `<span class="sm">X</span><span class="step"><button data-a="dim" data-id="${r.id}" data-d="x" data-v="-1" aria-label="Minska bredd">−</button><b>${r.x}</b><button data-a="dim" data-id="${r.id}" data-d="x" data-v="1" aria-label="Öka bredd">+</button></span><span class="sm">Y</span><span class="step"><button data-a="dim" data-id="${r.id}" data-d="y" data-v="-1" aria-label="Minska höjd">−</button><b>${r.y}</b><button data-a="dim" data-id="${r.id}" data-d="y" data-v="1" aria-label="Öka höjd">+</button></span>`)
+        + `<span class="sp"></span><button class="ib" data-a="rackUp" data-id="${r.id}" aria-label="Flytta upp i stapeln" ${i === s.racks.length - 1 ? 'disabled style="opacity:.3"' : ''}>${IC.up}</button><button class="ib" data-a="rackDown" data-id="${r.id}" aria-label="Flytta ner i stapeln" ${i === 0 ? 'disabled style="opacity:.3"' : ''}>${IC.down}</button><button class="ib" data-a="rackMenu" data-id="${r.id}" aria-label="Fler val för stället">${IC.edit}</button></div>`;
+    }
+    if (r.kind === 'free') {
+      h += `<div class="free">` + bs.map(b => { const w = wineOf(b) || {}; return `<div class="cell full${UI.sel === b.id ? ' sel' : ''}${UI.flash.includes(b.id) ? ' flash' : ''}" data-b="${b.id}" style="background:${esc(typeColor(w.type))}">${cellLines(w)}</div>`; }).join('')
+        + (bs.length < r.cap ? `<div class="cell empty${free.size ? ' hl' : ''}" data-free="${r.id}" data-r="" data-c="">+ ledig (${r.cap - bs.length})</div>` : '') + `</div>`;
+    } else {
+      const map = {}; bs.forEach(b => map[b.loc.r + ',' + b.loc.c] = b);
+      let cells = '';
+      for (let y = r.y - 1; y >= 0; y--) for (let x = 0; x < r.x; x++) {
+        const b = map[y + ',' + x];
+        if (b) { const w = wineOf(b) || {}; cells += `<div class="cell full${UI.sel === b.id ? ' sel' : ''}${UI.flash.includes(b.id) ? ' flash' : ''}" data-b="${b.id}" style="background:${esc(typeColor(w.type))}" role="button" tabindex="0" aria-label="${esc(w.name)}">${cellLines(w)}</div>`; }
+        else cells += `<div class="cell empty${free.has(y + ',' + x) ? ' hl' : ''}" data-free="${r.id}" data-r="${y}" data-c="${x}" role="button" tabindex="0" aria-label="Ledig plats">+ ledig</div>`;
+      }
+      h += `<div class="gridw"><div class="grid" style="grid-template-columns:repeat(${r.x},minmax(76px,1fr))">${cells}</div></div>`;
+    }
+    h += `</div>`;
+  }
+  if (vo.length > 1) h += `<div class="snav">${prev ? `<button data-a="openSection" data-id="${prev.id}">‹ ${esc(prev.name)}</button>` : '<span></span>'}${next ? `<button data-a="openSection" data-id="${next.id}">${esc(next.name)} ›</button>` : ''}</div>`;
+  return h;
+}
+function barHtml() {
+  if (UI.tab !== 'forv' || !UI.sel) return '';
+  const b = S.bottles.find(x => x.id === UI.sel); if (!b) { UI.sel = null; return ''; }
+  const w = wineOf(b) || {};
+  const left = UI.placing ? UI.placing.queue.length : 0;
+  return `<div class="bar"><div class="in"><div class="sp" style="min-width:160px"><b>${esc(w.name)}</b><div class="sm mut">${left ? `${left} kvar att placera – tryck på ett upplyst fack` : UI.section ? 'Tryck på ett upplyst fack' : 'Välj en sektion med lediga platser'}</div></div>${left ? '' : `<button class="btn" data-a="openWine" data-id="${w.id}">Visa vin</button>`}<button class="btn" data-a="cancelSel">${left ? 'Avbryt' : 'Avbryt'} ${IC.x}</button></div></div>`;
+}
+
+/* ---------- Viner ---------- */
+function vViner() {
+  const chips = [['drick','Drick nu'],['alla','Alla'],...TYPES.map(t => [t.k, t.s])];
+  const nf = UI.filt.country.length + UI.filt.grape.length + UI.filt.food.length + UI.filt.place.length + (UI.filt.drunk ? 1 : 0);
+  return `<div class="top"><h1>Viner</h1><button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div>
+  <div class="search">${IC.search}<input id="q" type="search" placeholder="Sök namn, druva, land …" value="${esc(UI.q)}" aria-label="Sök bland vinerna"></div>
+  <div class="chips" style="margin-top:12px">${chips.map(([k, n]) => `<button class="chip${UI.chip === k ? ' on' : ''}" data-a="chip" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="row" style="margin:6px 0 12px"><button class="btn sp" data-a="filterSheet">Filtrera${nf ? ` (${nf})` : ''} ${IC.filter}</button><button class="btn sp" data-a="sortSheet">Sortera ${IC.sort}</button></div>
+  <div class="row" style="margin-bottom:12px"><span id="vcount" class="sp mut sm"></span>${toggleHtml('showLoc', '', UI.view === 'list', '', 'Visa plats')}</div>
+  <div id="vlist"></div>`;
+}
+function filteredWines() {
+  const q = UI.q.trim().toLowerCase(), f = UI.filt;
+  let ws = Object.values(S.wines).filter(w => {
+    const bs = bottlesOf(w.id);
+    if (!bs.length && !f.drunk) return false;
+    if (UI.chip === 'drick') { const k = drinkStatus(w).k; if (!(k === 'ready' || k === 'soon' || k === 'past') || !bs.length) return false; }
+    else if (UI.chip !== 'alla' && w.type !== UI.chip) return false;
+    if (f.country.length && !f.country.includes(w.country)) return false;
+    if (f.grape.length && !f.grape.some(g => (w.grape || '').toLowerCase().includes(g.toLowerCase()))) return false;
+    if (f.food.length && !f.food.some(x => (w.food || []).includes(x))) return false;
+    if (f.place.length && !bs.some(b => b.loc && f.place.includes((findRack(b.loc.rack) || {p:{}}).p.id))) return false;
+    if (q && ![w.name, w.producer, w.grape, w.country, w.region, w.style, (w.cats || []).join(' '), w.vintage].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const by = {
+    drink: w => { const d = windowOf(w); return d && d.to ? d.to : 9999; }, name: w => (w.name || '').toLowerCase(),
+    vintage: w => +w.vintage || 9999, vintageNew: w => -(+w.vintage || 0), price: w => +w.price || 1e9, priceHi: w => -(+w.price || 0),
+    added: w => -(Date.parse(w.added) || 0), place: w => { const b = bottlesOf(w.id).find(x => x.loc); return b ? locText(b) : 'ö'; }
+  }[UI.sort] || (w => w.name);
+  ws.sort((a, b) => { const x = by(a), y = by(b); return x < y ? -1 : x > y ? 1 : 0; });
+  return ws;
+}
+function renderWineList() {
+  const el = $('#vlist'); if (!el) return;
+  const ws = filteredWines();
+  const nb = ws.reduce((a, w) => a + bottlesOf(w.id).length, 0);
+  $('#vcount').textContent = `${ws.length} viner · ${nb} flaskor`;
+  if (!Object.keys(S.wines).length) { el.innerHTML = `<div class="empty">${IC.bottle}<h2>Inga viner än</h2><p class="mut">Lägg till ditt första vin under fliken Lägg till.</p><button class="btn pri" data-a="tab" data-v="add">Lägg till vin ${IC.plus}</button></div>`; return; }
+  if (!ws.length) { el.innerHTML = `<div class="empty"><p class="mut">Inga viner matchar. Prova att ändra sökning eller filter.</p></div>`; return; }
+  const showLoc = UI.view === 'list';
+  el.innerHTML = `<div class="list">` + ws.map(w => sbCard(w, showLoc)).join('') + `</div>`;
+}
+const FLAGS = {Italien:'🇮🇹', Frankrike:'🇫🇷', Spanien:'🇪🇸', Portugal:'🇵🇹', Tyskland:'🇩🇪', Österrike:'🇦🇹', Ungern:'🇭🇺', Grekland:'🇬🇷', Sverige:'🇸🇪', USA:'🇺🇸', Chile:'🇨🇱', Argentina:'🇦🇷', Australien:'🇦🇺', 'Nya Zeeland':'🇳🇿', Sydafrika:'🇿🇦', Georgien:'🇬🇪', Libanon:'🇱🇧', Kroatien:'🇭🇷', Slovenien:'🇸🇮', Rumänien:'🇷🇴', Bulgarien:'🇧🇬', Moldavien:'🇲🇩', Uruguay:'🇺🇾', England:'🇬🇧', Storbritannien:'🇬🇧', Schweiz:'🇨🇭', Israel:'🇮🇱', Kanada:'🇨🇦', Japan:'🇯🇵', Kina:'🇨🇳'};
+function sbCard(w, showLoc) {
+  const bs = bottlesOf(w.id), first = bs.find(b => b.loc) || bs[0], st = drinkStatus(w);
+  const tag = st.k === 'soon' ? 'DRICK SNART' : st.k === 'past' ? 'DRICK NU' : '';
+  const sub = [w.grape || w.region, w.vintage].filter(Boolean).join(', ');
+  const flag = FLAGS[(w.country || '').trim()] || '';
+  return `<article class="sb${UI.zoom === w.id ? ' zoom' : ''}" data-w="${w.id}">${tag ? `<span class="vtag">${tag}</span>` : ''}<div class="sbm"><button class="sbpic" data-a="zoomPic" data-id="${w.id}" aria-label="Förstora bilden på ${esc(w.name)}" aria-pressed="${UI.zoom === w.id}">${picHtml(w)}</button><button class="sbt" data-a="openWine" data-id="${w.id}" aria-label="Öppna ${esc(w.name)}"><span class="cat">${esc([TYPE[w.type] ? TYPE[w.type].n : '', w.style].filter(Boolean).join(', '))}</span><span class="sbn serif">${esc(w.name)}</span>${sub ? `<span class="sbs">${esc(sub)}</span>` : ''}<span class="sbf">${w.country ? `<span>${flag ? flag + ' ' : ''}${esc(w.country)}</span>` : ''}${w.volume ? `<span>${esc(w.volume)} ml</span>` : ''}${w.abv ? `<span>${esc(w.abv)} % vol.</span>` : ''}</span><span class="sbp"><span class="mut">${w.artnr ? 'Nr ' + esc(w.artnr) : bs.length + ' st hemma'}</span><b>${w.price ? esc(Math.round(+w.price)) + ':-' : ''}</b></span></button></div>${showLoc ? `<div class="sbl"><i class="okdot"></i><span class="sp">${first ? esc(first.loc ? locText(first) : 'Oplacerad') + ` · ${bs.length} st` : 'Inga flaskor kvar'}</span>${first && first.loc ? `<button class="round" data-a="askGo" data-id="${w.id}" aria-label="Gå till flaskans plats">${IC.pin}</button>` : ''}</div>` : ''}</article>`;
+}
+function vWinePage(w) {
+  const bs = bottlesOf(w.id), st = drinkStatus(w), avg = avgRating(w.id);
+  const p = w.profile || {};
+  const prof = [['body','Fyllighet'],['tannin','Strävhet'],['acid','Fruktsyra']].filter(([k]) => p[k] !== undefined && p[k] !== '' && p[k] !== null);
+  const hs = S.history.filter(h => h.wineId === w.id);
+  const inBuy = S.buyAgain.includes(w.id);
+  return `<div class="page" role="dialog" aria-label="${esc(w.name)}"><div class="inner"><div class="top"><button class="ib" data-a="closeWine" aria-label="Tillbaka">${IC.back}</button><button class="btn ghost" data-a="editWine" data-id="${w.id}">Redigera ${IC.edit}</button></div>
+  <div class="hero">${picHtml(w)}</div>
+  <div class="cat">${esc([TYPE[w.type] ? TYPE[w.type].n : '', w.style].filter(Boolean).join(', '))}</div>
+  <h1 class="serif" style="margin:4px 0;font-size:30px">${esc(w.name)}</h1>
+  <div class="mut">${esc([w.producer, origin(w), w.vintage].filter(Boolean).join(' · '))}</div>
+  <div class="row wrap" style="margin:14px 0"><button class="tag" style="min-height:32px;padding:4px 12px;background:${st.k === 'soon' || st.k === 'past' ? '#7a6330' : '#45524b'}" data-a="winEdit" data-id="${w.id}">${esc(st.t)} · Ändra ${IC.edit.replace('<svg', '<svg style="width:14px;display:inline;vertical-align:-2px"')}</button>${avg ? `<span class="tag">★ ${avg.toFixed(1).replace('.', ',')} snittbetyg</span>` : ''}${(w.cats || []).map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>
+  <div class="row wrap" style="margin-bottom:16px">${bs.length ? `<button class="btn pri" data-a="goWine" data-id="${w.id}">Visa i förvaringen ${IC.pin}</button><button class="btn" data-a="drinkWine" data-id="${w.id}">Avnjuten ${IC.glass}</button>` : ''}<button class="btn" data-a="moreBottles" data-id="${w.id}">Fler flaskor ${IC.plus}</button></div>
+  <div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Flaskor (${bs.length})</h3>${bs.length ? bs.map(b => `<button class="loc" style="display:flex" data-a="goBottle" data-id="${b.id}">${IC.pin}${esc(locText(b))}</button>`).join('') : '<div class="mut sm">Inga flaskor i förvaringen.</div>'}</div>
+  ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3><div class="prof">${prof.map(([k, n]) => `<span class="mut">${n}</span><span class="pbar"><i style="width:${Math.round(+p[k] / 12 * 100)}%"></i></span><span>${+p[k]}</span>`).join('')}</div></div>` : ''}
+  ${w.desc ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Beskrivning</h3><p style="margin:0" class="mut">${esc(w.desc)}</p></div>` : ''}
+  <div class="card" style="margin-bottom:12px"><dl class="facts">${[['Producent', w.producer],['Land', w.country],['Region', w.region],['Druva', w.grape],['Passar till', (w.food || []).join(', ')],['Volym', w.volume ? w.volume + ' ml' : ''],['Alkohol', w.abv ? w.abv + ' %' : ''],['Pris', kr(w.price)],['Streckkod', w.ean],['Artikelnr', w.artnr],['Inlagd', w.added]].filter(x => x[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
+  <div class="card row" style="margin-bottom:12px"><span class="sp">Köp igen</span>${toggleHtml('buy', w.id, inBuy)}</div>
+  ${hs.length ? `<div class="card"><h3 style="margin-bottom:8px">Har druckits ${hs.length} gång${hs.length > 1 ? 'er' : ''}</h3>${hs.map(h => `<div class="sm" style="padding:4px 0">${esc(h.date)} · ${ratingText(h)} ${h.occasion ? '· ' + esc(h.occasion) : ''}</div>`).join('')}</div>` : ''}
+  </div></div>`;
+}
+const ratingText = h => { const r = Object.entries(h.ratings || {}).filter(([, v]) => v); return r.length ? r.map(([n, v]) => `${esc(n)} ★${v}`).join(' · ') : '<span class="mut">ej betygsatt</span>'; };
+const toggleHtml = (k, id, on, a, b) => `<button class="tg${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-a="toggle" data-k="${k}" data-id="${id || ''}">${a ? `<span class="a">${a}</span>` : ''}<span class="tr"></span>${b ? `<span class="b">${b}</span>` : ''}</button>`;
+
+/* ---------- Lägg till ---------- */
+function blankWine() { return {id: uid(), name:'', producer:'', vintage:'', type:'rott', style:'', country:'', region:'', grape:'', volume:750, abv:'', price:'', artnr:'', ean:'', profile:{body:'', tannin:'', acid:''}, drinkFrom:'', drinkTo:'', food:[], desc:'', cats:[], img:false}; }
+function vAdd() {
+  const a = UI.add;
+  const top = `<div class="top"><h1>Lägg till</h1><button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div>`;
+  if (!a) {
+    if (S.settings.scanDirect) { UI.add = {step:'scan', ean:''}; return vAdd(); }
+    return top + `<div class="list" style="margin-top:16px"><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="scan"><span class="sp" style="text-align:left"><h2 style="margin:0">Skanna</h2><span class="mut sm">Streckkoden på flaskan</span></span><span style="width:44px;color:var(--acc2)">${IC.addScan}</span></button><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="manual"><span class="sp" style="text-align:left"><h2 style="margin:0">Manuellt</h2><span class="mut sm">Fyll i uppgifterna själv</span></span><span style="width:40px;color:var(--acc2)">${IC.edit}</span></button></div>`;
+  }
+  if (a.step === 'scan') {
+    const known = a.ean && Object.values(S.wines).find(w => w.ean && w.ean === a.ean.trim());
+    const drunk = known && S.history.filter(h => h.wineId === known.id).sort((x, y) => x.date < y.date ? 1 : -1)[0];
+    return top + `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><div class="card" style="margin-top:10px"><h2>Skanna streckkod</h2><div class="note">Kameraskanning och hämtning från Systembolaget kommer i etapp 3. I testversionen skriver du in siffrorna under streckkoden.</div><label class="lbl" for="ean">Streckkod (EAN)</label><input id="ean" inputmode="numeric" autocomplete="off" placeholder="7312040017038" value="${esc(a.ean)}"><div class="row" style="margin-top:12px"><button class="btn pri sp" data-a="eanGo">Sök ${IC.search}</button></div></div>
+    ${known ? `<div class="card" style="margin-top:12px"><div class="sm mut">Finns redan i din förvaring</div><div class="wn">${esc(known.name)} ${esc(known.vintage || '')}</div>${drunk ? `<div class="sm acc">Avnjuten ${esc(drunk.date)} ${ratingText(drunk)}</div>` : ''}<div class="row" style="margin-top:10px"><button class="btn pri" data-a="moreBottles" data-id="${known.id}">Lägg till fler flaskor ${IC.plus}</button><button class="btn" data-a="openWine" data-id="${known.id}">Visa vin</button></div></div>` : ''}`;
+  }
+  if (a.step === 'form') return top + vForm(a);
+  if (a.step === 'cats') return top + vCats(a);
+  return top;
+}
+function vForm(a) {
+  const w = a.w, p = w.profile || {};
+  const f = (id, label, val, extra) => `<label class="lbl" for="f-${id}">${label}</label><input id="f-${id}" data-f="${id}" value="${esc(val)}" ${extra || ''}>`;
+  return `<button class="btn ghost" data-a="addBack">${IC.back} ${a.edit ? 'Avbryt' : 'Tillbaka'}</button><form id="wform" class="card" style="margin-top:10px" novalidate><h2>${a.edit ? 'Redigera vin' : 'Ange uppgifter'}</h2><p class="sm mut" style="margin:0">Smakprofilen hittar du på vinets sida hos Systembolaget.</p>
+  ${f('name', 'Namn *', w.name, 'required autocomplete="off" placeholder="Tre Vigne"')}<div id="nameErr" class="sm" style="color:var(--danger)"></div>
+  ${f('producer', 'Producent', w.producer, 'autocomplete="off"')}
+  <div class="row"><div class="sp">${f('vintage', 'Årgång', w.vintage, 'inputmode="numeric" placeholder="2019"')}</div><div class="sp">${f('price', 'Pris (kr)', w.price, 'inputmode="decimal"')}</div></div>
+  <span class="lbl">Vintyp</span><div class="chk">${TYPES.map(t => `<button type="button" class="chip${w.type === t.k ? ' on' : ''}" data-a="ftype" data-v="${t.k}">${t.s}</button>`).join('')}</div>
+  ${f('style', 'Stil', w.style, 'list="styles" placeholder="Kraftigt och stramt"')}<datalist id="styles"><option>Kraftigt och stramt</option><option>Fruktigt och smakrikt</option><option>Mjukt och bärigt</option><option>Friskt och fruktigt</option><option>Fylligt och smakrikt</option><option>Druvigt och blommigt</option><option>Lätt och fruktigt</option></datalist>
+  <div class="row"><div class="sp">${f('country', 'Land', w.country, 'placeholder="Italien"')}</div><div class="sp">${f('region', 'Region', w.region, 'placeholder="Barolo"')}</div></div>
+  ${f('grape', 'Druva', w.grape, 'placeholder="Nebbiolo"')}
+  <div class="row"><div class="sp">${f('volume', 'Volym (ml)', w.volume, 'inputmode="numeric"')}</div><div class="sp">${f('abv', 'Alkohol (%)', w.abv, 'inputmode="decimal"')}</div></div>
+  <span class="lbl">Smakprofil (0–12, som hos Systembolaget)</span><div class="prof">${[['body','Fyllighet'],['tannin','Strävhet'],['acid','Fruktsyra']].map(([k, n]) => `<span>${n}</span><input type="range" min="0" max="12" step="1" data-p="${k}" value="${p[k] === '' || p[k] === undefined ? 0 : +p[k]}" aria-label="${n}" style="padding:0;border:0;background:none"><b id="pv-${k}">${p[k] === '' || p[k] === undefined ? '–' : +p[k]}</b>`).join('')}</div>
+  <span class="lbl">Drickfönster (tomt = appen uppskattar)</span><div class="row"><input data-f="drinkFrom" inputmode="numeric" placeholder="Från år" value="${esc(w.drinkFrom)}" aria-label="Drickfönster från"><input data-f="drinkTo" inputmode="numeric" placeholder="Till år" value="${esc(w.drinkTo)}" aria-label="Drickfönster till"></div>
+  <span class="lbl">Passar till</span><div class="chk">${FOODS.map(x => `<button type="button" class="chip${(w.food || []).includes(x) ? ' on' : ''}" data-a="ffood" data-v="${x}">${x}</button>`).join('')}</div>
+  <label class="lbl" for="f-desc">Beskrivning</label><textarea id="f-desc" data-f="desc" rows="3" placeholder="Doft, smak, egna intryck">${esc(w.desc)}</textarea>
+  <div class="row"><div class="sp">${f('artnr', 'Artikelnr', w.artnr, 'inputmode="numeric"')}</div><div class="sp">${f('ean', 'Streckkod', w.ean, 'inputmode="numeric"')}</div></div>
+  <span class="lbl">Bild på etiketten</span><div class="row"><button type="button" class="btn" data-a="photoSheet">${IC.camera} ${getImg(w) || a.img ? 'Byt bild' : 'Lägg till bild'}</button><input id="photo" type="file" accept="image/*" capture="environment" style="display:none" aria-label="Ta bild med kameran"><input id="photo2" type="file" accept="image/*" style="display:none" aria-label="Välj befintlig bild">${a.img || getImg(w) ? `<img src="${esc(a.img || getImg(w))}" alt="" style="height:56px;border-radius:6px">` : ''}</div>
+  <div style="margin-top:18px"><button class="btn pri full" type="submit">${a.edit ? 'Spara ändringar' : 'Nästa'} ${IC.check}</button></div></form>`;
+}
+function suggestCats(w) {
+  const s = [];
+  if (TYPE[w.type]) s.push(TYPE[w.type].n);
+  if (w.country) s.push(w.country.trim());
+  if (w.region) s.push(w.region.trim());
+  (w.grape || '').split(/[,/&]| och /).map(x => x.trim()).filter(Boolean).forEach(x => s.push(x));
+  if (w.style) s.push(w.style.trim());
+  (w.food || []).forEach(x => s.push(x));
+  if (w.vintage) s.push('Årgång ' + w.vintage);
+  return [...new Set(s)];
+}
+function vCats(a) {
+  const all = [...new Set([...a.sugg, ...a.extra])];
+  return `<button class="btn ghost" data-a="backForm">${IC.back} Tillbaka</button><div class="card" style="margin-top:10px"><h2>Förslag på kategorier</h2><p class="sm mut" style="margin:0 0 12px">Förikryssade utifrån uppgifterna. Kryssa i det som saknas och ur det som är fel.</p><div class="chk">${all.map(c => `<button class="chip${a.w.cats.includes(c) ? ' on' : ''}" data-a="cat" data-v="${esc(c)}">${a.w.cats.includes(c) ? '✓ ' : ''}${esc(c)}</button>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><input id="newcat" placeholder="Egen kategori" aria-label="Egen kategori"><button class="btn" data-a="addCat">Lägg till</button></div>
+  <span class="lbl">Antal flaskor</span><div class="row"><span class="step"><button data-a="qty" data-v="-1" aria-label="Färre">−</button><b>${a.qty}</b><button data-a="qty" data-v="1" aria-label="Fler">+</button></span>${isBig(a.w) ? '<span class="sm mut">Storformat – placeras i fri förvaring</span>' : ''}</div>
+  <div class="list" style="margin-top:18px"><button class="btn pri full" data-a="saveWine" data-v="place">Spara och välj plats ${IC.pin}</button><button class="btn full" data-a="saveWine" data-v="unplaced">Spara utan plats</button></div></div>`;
+}
+
+/* ---------- Historik ---------- */
+function vHist() {
+  const top = `<div class="top"><h1>Historik</h1><div class="row"><button class="btn ghost" data-a="stats">Ditt år</button><button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div></div>`;
+  if (!S.history.length) return top + `<div class="empty">${IC.history}<h2>Inget avnjutet än</h2><p class="mut">När du trycker på Avnjuten på en flaska hamnar den här, med datum, betyg och pris.</p></div>`;
+  const pend = pendingRatings();
+  let h = top;
+  if (pend.length) h += `<button class="card row" style="width:100%;margin-bottom:12px;background:#45524b" data-a="hchip" data-v="pend"><span class="badge">${pend.length}</span><span class="sp" style="text-align:left">Väntar på betyg</span></button>`;
+  h += `<div class="search">${IC.search}<input id="hq" type="search" placeholder="Sök i historiken" value="${esc(UI.hq)}" aria-label="Sök i historiken"></div>`;
+  h += `<div class="chips" style="margin-top:12px">${[['alla','Alla'],['year','I år'],['top','★ 4+'],['buy','Köp igen'],['pend','Väntar på betyg']].map(([k, n]) => `<button class="chip${UI.hchip === k ? ' on' : ''}" data-a="hchip" data-v="${k}">${n}</button>`).join('')}</div><div id="hlist">${histList()}</div>`;
+  return h;
+}
+function histList() {
+  const q = UI.hq.trim().toLowerCase();
+  let hs = S.history.slice().sort((a, b) => a.date < b.date ? 1 : -1).filter(h => {
+    const w = S.wines[h.wineId] || {};
+    if (UI.hchip === 'year' && !String(h.date).startsWith(String(YEAR))) return false;
+    if (UI.hchip === 'top' && !Object.values(h.ratings || {}).some(v => v >= 4)) return false;
+    if (UI.hchip === 'buy' && !S.buyAgain.includes(h.wineId)) return false;
+    if (UI.hchip === 'pend' && Object.values(h.ratings || {}).some(v => v)) return false;
+    if (q && ![w.name, w.producer, w.region, w.country, h.occasion, h.food, h.note].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (UI.hchip === 'buy') { const seen = new Set(); hs = hs.filter(h => !seen.has(h.wineId) && seen.add(h.wineId)); }
+  if (!hs.length) return `<div class="empty"><p class="mut">Inget att visa här.</p></div>`;
+  let out = '', last = '';
+  for (const h of hs) {
+    const w = S.wines[h.wineId] || {name:'Okänt vin'};
+    const m = h.date ? MONTHS[+h.date.slice(5, 7) - 1] + ' ' + h.date.slice(0, 4) : '';
+    if (m !== last) { out += `<div class="mh">${m.charAt(0).toUpperCase() + m.slice(1)}</div>`; last = m; }
+    const inBuy = S.buyAgain.includes(h.wineId);
+    out += `<div class="hist" style="margin-bottom:10px"><button class="pic" data-a="openHist" data-id="${h.id}" aria-label="Öppna">${picHtml(w)}</button><div class="sp"><button style="text-align:left;width:100%" data-a="openHist" data-id="${h.id}"><div class="row"><b class="sp">${esc(w.name)} ${esc(w.vintage || '')}</b><span>${kr(h.price)}</span></div><div class="sm">${ratingText(h)}${h.occasion ? ' · ' + esc(h.occasion) : ''}</div><div class="sm mut">${esc(h.date)}${h.food ? ' · till ' + esc(h.food) : ''}</div></button>${UI.hchip === 'buy' ? `<div class="sm acc">${bottlesOf(h.wineId).length ? 'Finns ' + bottlesOf(h.wineId).length + ' st i förvaringen' : 'Inga flaskor hemma'}</div>` : ''}<div style="margin-top:6px"><button class="btn${inBuy ? ' pri' : ''}" style="min-height:36px;padding:4px 12px;font-size:14px" data-a="buyToggle" data-id="${h.wineId}">${inBuy ? 'I Köp igen ✓' : 'Köp igen ↻'}</button></div></div></div>`;
+  }
+  return out;
+}
+
+/* ---------- overlays ---------- */
+function renderOv() {
+  const ov = $('#ov'); let h = '';
+  if (!UI.auth && UI.wine && S.wines[UI.wine]) h += vWinePage(S.wines[UI.wine]);
+  if (!UI.auth && UI.settings) h += vSettings();
+  if (UI.admin && SB) h += vAdmin();
+  const o = UI.ov;
+  if (o) {
+    const mid = ['confirm', 'askGo', 'text'].includes(o.k);
+    h += `<div class="ov${mid ? ' mid' : ''}" data-a="ovBg"><div class="sheet" role="dialog" aria-modal="true">${ovBody(o)}</div></div>`;
+  }
+  if (UI.intro && !UI.auth && !UI.admin) h += vIntro();
+  ov.innerHTML = h;
+  const inp = ov.querySelector('[autofocus]'); if (inp) inp.focus();
+}
+function ovBody(o) {
+  const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
+  if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
+  if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
+  if (o.k === 'askGo') return `<h2>Vill du gå till flaskans plats?</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="goWine" data-id="${o.id}">Visa plats ${IC.check}</button></div>`;
+  if (o.k === 'bottle') { const b = S.bottles.find(x => x.id === o.id); const w = b && wineOf(b); if (!w) return hd('Flaska');
+    return hd(esc(w.name)) + `<p class="mut" style="margin-top:0">${esc([origin(w), w.vintage].filter(Boolean).join(', '))} · ${esc(locText(b))}</p><div class="list"><button class="btn full" data-a="openWine" data-id="${w.id}">Visa vin ${IC.bottle.replace('<svg', '<svg style="width:20px"')}</button><button class="btn full" data-a="startMove" data-id="${b.id}">Flytta ${IC.pin}</button><button class="btn pri full" data-a="drinkBottle" data-id="${b.id}">Avnjuten ${IC.glass}</button><button class="btn dan full" data-a="removeBottle" data-id="${b.id}">Ta bort utan att dricka ${IC.trash}</button></div>`; }
+  if (o.k === 'unplaced') { const un = unplaced(); return hd('Oplacerade flaskor') + (un.length ? `<p class="sm mut" style="margin-top:0">Tryck på en flaska och sedan på ett upplyst fack.</p><div class="list">${un.map(b => { const w = wineOf(b) || {}; return `<button class="card row" style="width:100%" data-a="placeOne" data-id="${b.id}"><span class="dot" style="width:14px;height:14px;background:${esc(typeColor(w.type))}"></span><span class="sp" style="text-align:left">${esc(w.name)} ${esc(w.vintage || '')}</span>${IC.pin.replace('<svg', '<svg style="width:20px"')}</button>`; }).join('')}</div>` : '<p class="mut">Alla flaskor har en plats.</p>'); }
+  if (o.k === 'pickFree') { const un = unplaced(); return hd('Lägg en flaska här') + `<div class="list">${un.map(b => { const w = wineOf(b) || {}; return `<button class="card row" style="width:100%" data-a="putHere" data-id="${b.id}"><span class="dot" style="width:14px;height:14px;background:${esc(typeColor(w.type))}"></span><span class="sp" style="text-align:left">${esc(w.name)} ${esc(w.vintage || '')}</span></button>`; }).join('')}${un.length ? '' : '<p class="mut" style="margin:0">Inga oplacerade flaskor.</p>'}<button class="btn pri full" data-a="tab" data-v="add">Lägg till nytt vin ${IC.plus}</button></div>`; }
+  if (o.k === 'pickBottle') { const bs = bottlesOf(o.id); return hd('Vilken flaska?') + `<div class="list">${bs.map(b => `<button class="card row" style="width:100%" data-a="drinkBottle" data-id="${b.id}">${IC.pin.replace('<svg', '<svg style="width:20px"')}<span class="sp" style="text-align:left">${esc(locText(b))}</span></button>`).join('')}</div>`; }
+  if (o.k === 'addRack') return hd('Lägg till ställ') + `<div class="list"><button class="card row" style="width:100%" data-a="newRack" data-v="hutten"><span class="sp" style="text-align:left"><b>IKEA Hutten</b><div class="sm mut">Rutnät 3 × 3, 9 flaskor</div></span>${IC.grid.replace('<svg', '<svg style="width:24px"')}</button><button class="card row" style="width:100%" data-a="newRack" data-v="grid"><span class="sp" style="text-align:left"><b>Eget rutnät</b><div class="sm mut">Välj bredd (X) och höjd (Y) efteråt</div></span>${IC.grid.replace('<svg', '<svg style="width:24px"')}</button><button class="card row" style="width:100%" data-a="newRack" data-v="free"><span class="sp" style="text-align:left"><b>Fri förvaring</b><div class="sm mut">Låda, kartong eller hylla med maxantal. Rymmer även storformat.</div></span>${IC.list.replace('<svg', '<svg style="width:24px"')}</button></div><p class="sm mut">Nya ställ hamnar överst och får nästa våningsnummer. Våning 1 är längst ner. Numret räknas om när du ändrar ordning.</p>`;
+  if (o.k === 'rackMenu') { const f = findRack(o.id); if (!f) return hd('Ställ'); const others = f.p.sections.filter(s => s.id !== f.s.id);
+    return hd(esc(rackLabel(f.s, f.r))) + `<div class="list"><button class="btn full" data-a="renameRack" data-id="${f.r.id}">Ändra valfri text ${IC.edit}</button>${others.length ? `<span class="lbl">Flytta stället till</span>${others.map(s => `<button class="btn full" data-a="rackTo" data-id="${f.r.id}" data-v="${s.id}">${esc(s.name)}</button>`).join('')}` : ''}<button class="btn dan full" data-a="deleteRack" data-id="${f.r.id}">Ta bort stället ${IC.trash}</button></div><p class="sm mut">Flaskorna följer med när stället flyttas. Tar du bort stället hamnar de bland oplacerade.</p>`; }
+  if (o.k === 'photo') return hd('Bild på etiketten') + `<div class="list"><button class="card row" style="width:100%;min-height:72px" data-a="pickPhoto" data-v="photo"><span class="sp" style="text-align:left"><b>Ta bild med kameran</b><div class="sm mut">Kameran öppnas direkt</div></span><span style="width:28px;color:var(--acc2)">${IC.camera}</span></button><button class="card row" style="width:100%;min-height:72px" data-a="pickPhoto" data-v="photo2"><span class="sp" style="text-align:left"><b>Välj befintlig bild</b><div class="sm mut">Från bildbiblioteket</div></span><span style="width:28px;color:var(--acc2)">${IC.grid}</span></button></div>`;
+  if (o.k === 'win') { const w = S.wines[o.id]; const g = (() => { const x = {...w, drinkFrom:'', drinkTo:''}; return windowOf(x); })();
+    return hd('Drickfönster') + `<p class="sm mut" style="margin-top:0">Markeringen Drick nu och Drick snart sätts automatiskt utifrån drickfönstret. Du har inte valt det själv. Stämmer det inte, ange när vinet ska drickas.</p><div class="row"><div class="sp"><label class="lbl" for="wf">Från år</label><input id="wf" inputmode="numeric" value="${esc(w.drinkFrom)}" placeholder="${g ? g.from : ''}"></div><div class="sp"><label class="lbl" for="wt">Till år</label><input id="wt" inputmode="numeric" value="${esc(w.drinkTo)}" placeholder="${g ? g.to : ''}"></div></div>${g ? `<p class="sm mut">Appens uppskattning: ${g.from}–${g.to}</p>` : ''}<div class="row" style="margin-top:12px"><button class="btn sp" data-a="winClear" data-id="${w.id}">Använd uppskattning</button><button class="btn pri sp" data-a="winSave" data-id="${w.id}">Spara ${IC.check}</button></div>`; }
+  if (o.k === 'filter') return vFilter();
+  if (o.k === 'sort') return hd('Sortera efter') + `<div class="list">${Object.entries(SORTS).map(([k, n]) => `<button class="srow" style="width:100%;text-align:left" data-a="setSort" data-v="${k}"><span class="sp">${n}</span>${UI.sort === k ? IC.check.replace('<svg', '<svg style="width:22px;color:var(--acc2)"') : ''}</button>`).join('')}</div>`;
+  if (o.k === 'drink') return vDrink(o);
+  if (o.k === 'stats') return hd('Ditt år i vin') + vStats(o.year || YEAR);
+  if (o.k === 'export') return hd('Exportera') + `<p class="sm mut" style="margin-top:0">Kopiera texten och spara den, till exempel i en anteckning. Den innehåller alla platser, viner och historik (utan bilder).</p><textarea id="exp" rows="8" readonly>${esc(JSON.stringify({...S, settings:{...S.settings}}))}</textarea><button class="btn pri full" style="margin-top:10px" data-a="copyExp">Kopiera ${IC.copy}</button>`;
+  if (o.k === 'import') return hd('Importera') + `<p class="sm mut" style="margin-top:0">Klistra in en tidigare export. Det ersätter allt du har nu.</p><textarea id="imp" rows="8" aria-label="Exporterad text"></textarea><div id="imperr" class="sm" style="color:var(--danger);min-height:18px"></div><button class="btn pri full" data-a="doImport">Importera ${IC.check}</button>`;
+  if (o.k === 'colors') return hd('Färg per vintyp') + `<p class="sm mut" style="margin-top:0">Ändrar du en färg uppdateras alla flaskor av den typen.</p>${TYPES.map(t => `<div class="srow"><span class="tx">${t.n}</span><input type="color" data-color="${t.k}" value="${typeColor(t.k)}" style="width:56px;height:40px;padding:2px" aria-label="Färg för ${t.n}"></div>`).join('')}<button class="btn full" style="margin-top:12px" data-a="resetColors">Återställ till standard ${IC.repeat}</button>`;
+  if (o.k === 'celltext') { const on = S.settings.cellText; const rest = Object.keys(CELLF).filter(k => !on.includes(k));
+    return hd('Text i facket') + `<p class="sm mut" style="margin-top:0">Välj vilka uppgifter som visas och i vilken ordning. Den första blir fetstil.</p>${on.map((k, i) => `<div class="srow"><span class="tx"><b>${i + 1}. ${CELLF[k]}</b></span><button class="ib" data-a="cellUp" data-v="${k}" aria-label="Flytta upp" ${i ? '' : 'disabled style="opacity:.3"'}>${IC.up}</button><button class="ib" data-a="cellOff" data-v="${k}" aria-label="Ta bort">${IC.x}</button></div>`).join('')}${rest.map(k => `<div class="srow"><span class="tx mut">${CELLF[k]}</span><button class="ib" data-a="cellOn" data-v="${k}" aria-label="Lägg till">${IC.plus}</button></div>`).join('')}`; }
+  return '';
+}
+function vFilter() {
+  const ws = Object.values(S.wines);
+  const opts = (vals) => [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const countries = opts(ws.map(w => w.country)), grapes = opts(ws.flatMap(w => (w.grape || '').split(/[,/&]| och /).map(x => x.trim())));
+  const grp = (k, title, list, label) => list.length ? `<span class="lbl">${title}</span><div class="chk">${list.map(v => `<button class="chip${UI.filt[k].includes(v) ? ' on' : ''}" data-a="filt" data-k="${k}" data-v="${esc(v)}">${esc(label ? label(v) : v)}</button>`).join('')}</div>` : '';
+  const n = (() => { const keep = UI.filt; return filteredWines().length; })();
+  return `<div class="shd"><h2 style="margin:0">Filtrera</h2><div class="row"><button class="btn ghost" data-a="clearFilt">Rensa alla</button><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div></div>` + grp('country', 'Land', countries) + grp('grape', 'Druva', grapes) + grp('food', 'Passar till', FOODS) + grp('place', 'Förvaringsplats', S.places.map(p => p.id), id => (S.places.find(p => p.id === id) || {}).name) + `<div class="srow" style="margin-top:10px"><span class="tx">Visa även avnjutna</span>${toggleHtml('drunk', '', UI.filt.drunk)}</div><button class="btn pri full" style="margin-top:14px" data-a="closeOv">Visa ${n} viner</button>`;
+}
+function vDrink(o) {
+  const b = S.bottles.find(x => x.id === o.bid), w = b && wineOf(b);
+  if (!w && !o.hid) return '';
+  const h = o.hid ? S.history.find(x => x.id === o.hid) : null;
+  const d = o.d;
+  const people = Object.keys(d.ratings);
+  return `<div class="shd"><h2 style="margin:0">${h ? 'Redigera' : 'Avnjuten'}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div><div class="wn" style="font-size:16px">${esc((S.wines[d.wineId] || {}).name)} ${esc((S.wines[d.wineId] || {}).vintage || '')}</div><div class="sm mut">Allt nedan är frivilligt</div>
+  <label class="lbl" for="d-date">Datum</label><input id="d-date" type="date" value="${esc(d.date)}" data-d="date">
+  <span class="lbl">Betyg</span>${people.map(p => `<div class="row" style="margin-bottom:4px"><span class="sp">${esc(p)}</span><div class="stars">${[1,2,3,4,5].map(i => `<button class="${d.ratings[p] >= i ? 'on' : ''}" data-a="rate" data-p="${esc(p)}" data-v="${i}" aria-label="${esc(p)}: ${i} stjärnor">${IC.star}</button>`).join('')}</div></div>`).join('')}
+  <div class="row"><input id="newp" placeholder="Fler som smakade (namn)" aria-label="Lägg till person"><button class="btn" data-a="addPerson">Lägg till</button></div>
+  <span class="lbl">Tillfälle</span><div class="chk">${OCC.map(x => `<button class="chip${d.occasion === x ? ' on' : ''}" data-a="occ" data-v="${x}">${x}</button>`).join('')}</div>
+  <label class="lbl" for="d-food">Drack det till</label><input id="d-food" data-d="food" value="${esc(d.food)}" placeholder="Lammstek">
+  <label class="lbl" for="d-note">Anteckning</label><textarea id="d-note" data-d="note" rows="2" placeholder="Mjuka tanniner, öppna en timme innan">${esc(d.note)}</textarea>
+  <label class="lbl" for="d-price">Pris (kr)</label><input id="d-price" data-d="price" inputmode="decimal" value="${esc(d.price)}">
+  <div class="srow" style="margin-top:6px"><span class="tx">Lägg på Köp igen-listan</span>${toggleHtml('dbuy', '', d.buy)}</div>
+  <div class="row" style="margin-top:14px">${h ? `<button class="btn dan" data-a="histDelete">${IC.trash}</button><button class="btn sp" data-a="histRestore">Lägg tillbaka</button>` : `<button class="btn sp" data-a="drinkSave" data-v="skip">Hoppa över</button>`}<button class="btn pri sp" data-a="drinkSave" data-v="save">Spara ${IC.check}</button></div>`;
+}
+function vStats(y) {
+  const hs = S.history.filter(h => String(h.date).startsWith(String(y)));
+  if (!hs.length) return `<p class="mut">Inga avnjutna flaskor under ${y} än.</p>`;
+  const rs = hs.flatMap(h => Object.values(h.ratings || {}).filter(Boolean));
+  const avg = rs.length ? (rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(1).replace('.', ',') : '–';
+  const top = (f) => { const c = {}; hs.forEach(h => { const v = f(S.wines[h.wineId] || {}); if (v) c[v] = (c[v] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; };
+  const tc = {}; hs.forEach(h => { const t = (S.wines[h.wineId] || {}).type || 'rott'; tc[t] = (tc[t] || 0) + 1; });
+  const best = hs.map(h => ({h, r: Math.max(0, ...Object.values(h.ratings || {}).filter(Boolean))})).filter(x => x.r).sort((a, b) => b.r - a.r).slice(0, 3);
+  const tl = top(w => w.country), tg = top(w => (w.grape || '').split(',')[0].trim());
+  return `<div class="stat"><div class="card"><b>${hs.length}</b><span class="sm mut">flaskor</span></div><div class="card"><b>★ ${avg}</b><span class="sm mut">snittbetyg</span></div><div class="card"><b>${esc(tl ? tl[0] : '–')}</b><span class="sm mut">vanligaste land</span></div><div class="card"><b>${esc(tg ? tg[0] : '–')}</b><span class="sm mut">vanligaste druva</span></div></div>
+  <span class="lbl">Per vintyp</span><div class="tbar">${Object.entries(tc).map(([k, n]) => `<i style="flex:${n};background:${esc(typeColor(k))}"></i>`).join('')}</div><div class="sm mut">${Object.entries(tc).map(([k, n]) => `${TYPE[k] ? TYPE[k].s : k} ${n}`).join(' · ')}</div>
+  ${best.length ? `<span class="lbl">Bäst i år</span>${best.map((x, i) => `<div class="card" style="margin-bottom:8px">${i + 1}. ${esc((S.wines[x.h.wineId] || {}).name)} ${esc((S.wines[x.h.wineId] || {}).vintage || '')} · ★${x.r}</div>`).join('')}` : ''}`;
+}
+function vSettings() {
+  const s = S.settings;
+  const row = (t, sub, ctrl) => `<div class="srow"><span class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</span>${ctrl}</div>`;
+  const link = (t, a, sub) => `<button class="srow" style="width:100%;text-align:left" data-a="${a}"><span class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</span>›</button>`;
+  return `<div class="page" role="dialog" aria-label="Inställningar"><div class="inner"><div class="top"><button class="ib" data-a="closeSettings" aria-label="Tillbaka">${IC.back}</button><h1 class="sp">Inställningar</h1></div>
+  <div class="sgrp">Profil och hushåll</div>
+  ${SB && ME ? `<div class="srow"><span class="tx">Inloggad som ${esc(ME.username)}<small>${HH ? `${ROLES[ROLE]} i ${esc((HHS.find(x => x.id === HH) || {}).name || '')}` : 'Inget hushåll'}</small></span></div>` : ''}
+  <label class="lbl" for="pname" style="margin-top:6px">Ditt namn (används vid betyg)</label><input id="pname" value="${esc(S.profile.name)}" placeholder="Rasmus" autocomplete="given-name">
+  ${SB && HHS.length > 1 ? `<span class="lbl">Hushåll</span><div class="chips">${HHS.map(h => `<button class="chip${h.id === HH ? ' on' : ''}" data-a="switchHH" data-id="${h.id}">${esc(h.name)}</button>`).join('')}</div>` : ''}
+  ${SB ? (ME && ME.is_app_admin ? link('Hushåll och medlemmar', 'admin', 'Skapa hushåll, användare och roller') : '') : row('Hushåll och medlemmar', 'Kommer med inloggningen i etapp 2.', '<span class="tag">Etapp 2</span>')}
+  ${SB ? link('Byt lösenord', 'changePw') + `<button class="srow" style="width:100%;text-align:left" data-a="logout"><span class="tx">Logga ut</span></button>` : ''}
+  <div class="sgrp">Förvaring</div>
+  ${row('Flytta flaskor', 'Gäller i förvaringen', toggleHtml('moveMode', '', s.moveMode === 'drag', 'Tap & Drop', 'Drag & Drop'))}
+  ${link('Färg per vintyp', 'colorsSheet', 'Ändra en färg så uppdateras alla flaskor av typen')}
+  ${link('Text i facket', 'cellSheet', s.cellText.map(k => CELLF[k]).join(', ') || 'Bara namn')}
+  <div class="sgrp">Viner</div>
+  ${row('Visa plats i vinlistan', 'Annars bara bild och fakta', toggleHtml('defaultView', '', s.defaultView === 'list'))}
+  <label class="lbl" for="dsort">Standardsortering</label><select id="dsort">${Object.entries(SORTS).map(([k, n]) => `<option value="${k}"${s.defaultSort === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+  ${row('Uppskatta drickfönster', 'När du inte angett något själv', toggleHtml('guessWindow', '', s.guessWindow))}
+  ${row('"Drick snart" gäller', 'Drickfönstret slutar inom', `<span class="step"><button data-a="soon" data-v="-3" aria-label="Färre månader">−</button><b>${s.soonMonths} mån</b><button data-a="soon" data-v="3" aria-label="Fler månader">+</button></span>`)}
+  <div class="sgrp">Lägg till och skanning</div>
+  ${row('När du trycker Lägg till', '', toggleHtml('scanDirect', '', s.scanDirect, 'Visa val', 'Skanna direkt'))}
+  ${row('Automatiskt ljus vid skanning', 'Används i etapp 3', toggleHtml('autoLight', '', s.autoLight))}
+  ${row('Ljuskänslighet', '', `<span class="seg">${['låg','medel','hög'].map(k => `<button class="${s.sens === k ? 'on' : ''}" data-a="sens" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span>`)}
+  ${row('Vibration vid läst kod', 'Android', toggleHtml('vibrate', '', s.vibrate))}
+  <div class="sgrp">Historik</div>
+  ${row('Påminn om betyg', 'Nästa gång appen öppnas', toggleHtml('remindRating', '', s.remindRating))}
+  <div class="sgrp">Övrigt</div>
+  ${link('Visa introduktionen igen', 'showIntro')}
+  ${link('Exportera vinlistan', 'exportSheet', 'Säkerhetskopia som text')}
+  ${link('Importera', 'importSheet')}
+  ${link('Fyll med exempeldata', 'sample', 'Lägger till en exempelkällare')}
+  <button class="srow" style="width:100%;text-align:left;color:var(--danger)" data-a="wipe"><span class="tx">Rensa all data</span>${IC.trash.replace('<svg', '<svg style="width:20px"')}</button>
+  <p class="sm mut" style="margin-top:20px">WineVault · ${SB ? 'etapp 2' : 'testversion, etapp 1'}. ${storeMode === 'moln' ? 'Din data sparas i WineVault-databasen och delas med ditt hushåll. Ändringar du gör utan uppkoppling sparas när du är online igen.' : storeMode === 'konto' ? 'Din data sparas i ditt Claude-konto och följer med till andra enheter där du är inloggad.' : 'Din data sparas bara i den här webbläsaren. Exportera regelbundet.'}</p>
+  </div></div>`;
+}
+const INTRO = [
+  [IC.barrel, 'Välkommen till WineVault', 'Ha koll på varje flaska i din förvaring, var den ligger och när den är som bäst.'],
+  [IC.grid, 'Bygg din förvaring', 'Lägg in dina vinställ som de står, till exempel IKEA Hutten, i sektioner längs väggarna.'],
+  [IC.addScan, 'Lägg till på några sekunder', 'Fyll i uppgifterna eller skanna streckkoden. Kategorierna föreslås automatiskt.'],
+  [IC.pin, 'Hitta flaskan direkt', 'Sök fram ett vin så lyser platsen upp. Flytta flaskor med ett drag eller två tryck.'],
+  [IC.corkscrew, 'Drick i tid', 'Snabbvalet Drick nu visar vilka viner som är redo och vilka som borde öppnas snart.'],
+  [IC.history, 'Minns det goda', 'Betyg, pris och tillfälle sparas i historiken. Köp igen-listan tar du med till butiken.']
+];
+function vIntro() {
+  return `<div class="intro" role="dialog" aria-label="Introduktion"><div class="row" style="justify-content:flex-end;padding:calc(12px + env(safe-area-inset-top)) 12px 0"><button class="btn ghost" data-a="introDone">Hoppa över</button></div><div class="slides" id="slides">${INTRO.map(([i, t, p]) => `<section class="slide"><div class="art">${i}</div><h1>${t}</h1><p>${p}</p></section>`).join('')}</div><div class="pips" id="pips">${INTRO.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><div class="ibox"><button class="btn pri full" id="introNext" data-a="introNext">Gå vidare ›</button></div></div>`;
+}
+
+/* ---------- inloggning och admin (etapp 2) ---------- */
+const ROLES = {owner:'Ägare', member:'Medlem', reader:'Läsare'};
+const genPw = () => 'vin-' + String(Math.floor(1000 + Math.random() * 9000)) + 'abcdefghjkmnpqrstuvwxyz'[Math.floor(Math.random() * 23)];
+function vAuth() {
+  const err = UI.authErr ? `<div class="sm" style="color:var(--danger);margin-top:10px" role="alert">${esc(UI.authErr)}</div>` : '';
+  const head = `<div style="text-align:center;margin:8vh 0 24px"><div style="width:84px;height:84px;margin:0 auto 14px;color:#fff">${IC.barrel}</div><h1 class="serif" style="font-size:34px">WineVault</h1></div>`;
+  if (UI.auth === 'loading') return `<div class="authbox">${head}<p class="mut" style="text-align:center">Laddar …</p></div>`;
+  if (UI.auth === 'login') return `<div class="authbox">${head}<form id="loginf" class="card" novalidate><label class="lbl" for="lu" style="margin-top:0">Användarnamn</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="rasmus"><label class="lbl" for="lp">Lösenord</label><input id="lp" type="password" autocomplete="current-password">${err}<button class="btn pri full" type="submit" style="margin-top:16px">Logga in ${IC.check}</button><p class="sm mut" style="margin:12px 0 0">Kontot skapas av appens admin. Glömt lösenordet? Kontakta den som bjöd in dig.</p></form></div>`;
+  if (UI.auth === 'pw') return `<div class="authbox">${head}<form id="pwf" class="card" novalidate><h2>Välj ett eget lösenord</h2><p class="sm mut" style="margin:0">Minst 8 tecken.</p><label class="lbl" for="p1">Nytt lösenord</label><input id="p1" type="password" autocomplete="new-password"><label class="lbl" for="p2">Upprepa lösenordet</label><input id="p2" type="password" autocomplete="new-password">${err}<button class="btn pri full" type="submit" style="margin-top:16px">Spara lösenord ${IC.check}</button>${UI.pwVoluntary ? `<button class="btn ghost full" type="button" data-a="pwCancel" style="margin-top:8px">Avbryt</button>` : ''}</form></div>`;
+  if (UI.auth === 'nohh') return `<div class="authbox">${head}<div class="card"><h2>Inget hushåll än</h2><p class="mut" style="margin:0 0 14px">Du är inloggad som ${esc(ME ? ME.username : '')}, men är inte med i något hushåll. Be appens admin lägga till dig.</p>${ME && ME.is_app_admin ? `<button class="btn pri full" data-a="admin">Hushåll och medlemmar ${IC.gear}</button>` : ''}<button class="btn full" data-a="logout" style="margin-top:8px">Logga ut</button></div></div>`;
+  return '';
+}
+async function doLogin() {
+  const u = ($('#lu').value || '').trim().toLowerCase(), p = $('#lp').value || '';
+  if (!u || !p) { UI.authErr = 'Fyll i användarnamn och lösenord.'; render(); return; }
+  UI.authErr = '';
+  const email = u.includes('@') ? u : `${u}@winevault.app`;
+  const btn = document.querySelector('#loginf button[type=submit]'); if (btn) btn.disabled = true;
+  const {error} = await SB.auth.signInWithPassword({email, password: p});
+  if (error) { UI.authErr = isNetErr(error) ? 'Ingen uppkoppling. Försök igen.' : 'Fel användarnamn eller lösenord.'; render(); const f = $('#lu'); if (f) f.value = u; return; }
+  UI.auth = 'loading'; render(); await afterLogin();
+}
+async function doPw() {
+  const a = $('#p1').value || '', b = $('#p2').value || '';
+  if (a.length < 8) { UI.authErr = 'Lösenordet måste ha minst 8 tecken.'; render(); return; }
+  if (a !== b) { UI.authErr = 'Lösenorden är inte likadana.'; render(); return; }
+  const {error} = await SB.auth.updateUser({password: a});
+  if (error) { UI.authErr = /different|same/i.test(error.message) ? 'Välj ett annat lösenord än startlösenordet.' : 'Lösenordet kunde inte sparas: ' + error.message; render(); return; }
+  await SB.from('profiles').update({must_change_pw: false}).eq('id', ME.id);
+  UI.authErr = ''; UI.pwVoluntary = false; toast('Lösenordet är sparat.');
+  if (HH) { UI.auth = null; render(); } else await afterLogin();
+}
+const ADM = {hh: [], profiles: [], members: [], sel: null, msg: '', busy: false};
+async function loadAdmin() {
+  ADM.busy = true; renderOv();
+  try {
+    const [h, p] = await Promise.all([SB.from('households').select('*').order('created_at'), SB.from('profiles').select('*').order('username')]);
+    ADM.hh = h.data || []; ADM.profiles = p.data || [];
+    if (!ADM.hh.find(x => x.id === ADM.sel)) ADM.sel = ADM.hh[0] ? ADM.hh[0].id : null;
+    ADM.members = [];
+    if (ADM.sel) { const {data} = await SB.from('memberships').select('*').eq('household_id', ADM.sel); ADM.members = data || []; }
+  } catch (e) { ADM.msg = 'Kunde inte hämta uppgifterna. Kontrollera uppkopplingen.'; }
+  ADM.busy = false; renderOv();
+}
+async function refreshMine() {
+  const {data: ms} = await SB.from('memberships').select('household_id, role, can_layout, households(name)').eq('user_id', ME.id);
+  HHS = (ms || []).map(m => ({id: m.household_id, name: m.households ? m.households.name : 'Hushåll', role: m.role, can_layout: m.can_layout}));
+  const cur = HHS.find(x => x.id === HH);
+  if (cur) { ROLE = cur.role; CANLAYOUT = cur.role === 'owner' || (cur.role === 'member' && cur.can_layout); }
+  else if (HHS.length) await openHousehold(HHS[0].id);
+}
+async function adminCall(body) {
+  const {data, error} = await SB.functions.invoke('admin-users', {body});
+  if (error) {
+    let msg = error.message || '';
+    try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return data;
+}
+function vAdmin() {
+  const prof = id => ADM.profiles.find(p => p.id === id) || {username: '?', display_name: ''};
+  const memberIds = new Set(ADM.members.map(m => m.user_id));
+  const sel = ADM.hh.find(h => h.id === ADM.sel);
+  return `<div class="page" role="dialog" aria-label="Hushåll och medlemmar"><div class="inner"><div class="top"><button class="ib" data-a="closeAdmin" aria-label="Tillbaka">${IC.back}</button><h1 class="sp">Hushåll och medlemmar</h1></div>
+  ${ADM.busy ? '<p class="mut">Hämtar …</p>' : ''}
+  ${ADM.msg ? `<div class="note" style="margin-bottom:12px" role="status">${esc(ADM.msg)}${ADM.copy ? ` <button class="btn" style="min-height:34px;padding:4px 10px;margin-left:6px" data-a="admCopy">Kopiera ${IC.copy}</button>` : ''}</div>` : ''}
+  <div class="sgrp">Hushåll</div>
+  <div class="chips">${ADM.hh.map(h => `<button class="chip${h.id === ADM.sel ? ' on' : ''}" data-a="admSel" data-id="${h.id}">${esc(h.name)}</button>`).join('')}</div>
+  <div class="row wrap"><button class="btn" data-a="admNewHH" data-v="me">Nytt hushåll åt mig ${IC.plus}</button><button class="btn" data-a="admNewHH" data-v="other">Nytt hushåll åt någon annan ${IC.plus}</button></div>
+  ${sel ? `<div class="card" style="margin-top:14px"><div class="row"><h3 class="sp">${esc(sel.name)}</h3><button class="ib" data-a="admRenameHH" aria-label="Byt namn">${IC.edit}</button><button class="ib" data-a="admDelHH" aria-label="Ta bort hushållet">${IC.trash}</button></div>
+    ${ADM.members.length ? ADM.members.map(m => { const p = prof(m.user_id); return `<div class="srow" style="flex-wrap:wrap"><span class="tx">${esc(p.display_name || p.username)}<small>${esc(p.username)}</small></span><span class="seg">${Object.entries(ROLES).map(([k, n]) => `<button class="${m.role === k ? 'on' : ''}" data-a="admRole" data-id="${m.user_id}" data-v="${k}">${n}</button>`).join('')}</span><button class="ib" data-a="admRemove" data-id="${m.user_id}" aria-label="Ta bort ur hushållet">${IC.x}</button>${m.role === 'member' ? `<div style="flex-basis:100%;display:flex;align-items:center;justify-content:space-between"><span class="sm mut">Får ändra layouten</span>${toggleHtml('admLayout', m.user_id, m.can_layout)}</div>` : ''}</div>`; }).join('') : '<p class="mut sm">Inga medlemmar än.</p>'}
+    <span class="lbl">Lägg till medlem</span><div class="chk">${ADM.profiles.filter(p => !memberIds.has(p.id)).map(p => `<button class="chip" data-a="admAdd" data-id="${p.id}">+ ${esc(p.display_name || p.username)}</button>`).join('') || '<span class="sm mut">Alla användare är redan med. Skapa en ny användare nedan.</span>'}</div>
+    <p class="sm mut">Ägare: allt, även layout. Medlem: lägga till, flytta, Avnjuten (layout om du slår på det). Läsare: bara titta.</p></div>` : ''}
+  <div class="sgrp">Användare</div>
+  ${ADM.profiles.map(p => `<div class="srow"><span class="tx">${esc(p.display_name || p.username)}${p.is_app_admin ? ' <span class="tag">Admin</span>' : ''}<small>${esc(p.username)}${p.must_change_pw ? ' · har inte bytt startlösenord' : ''}</small></span>${p.id !== ME.id ? `<button class="btn" style="min-height:36px;padding:4px 10px;font-size:14px" data-a="admReset" data-id="${p.id}">Nytt lösenord</button>` : ''}</div>`).join('')}
+  <div class="card" style="margin-top:12px"><h3>Ny användare</h3>
+    <label class="lbl" for="nu-name">Namn</label><input id="nu-name" placeholder="Anna">
+    <label class="lbl" for="nu-user">Användarnamn</label><input id="nu-user" autocapitalize="none" spellcheck="false" placeholder="anna">
+    <label class="lbl" for="nu-pw">Startlösenord</label><input id="nu-pw" value="${genPw()}" autocapitalize="none" spellcheck="false">
+    <button class="btn pri full" style="margin-top:12px" data-a="admCreate">Skapa användare ${IC.plus}</button>
+    <p class="sm mut" style="margin-bottom:0">Personen byter lösenord första gången hen loggar in. Lägg sedan till hen i ett hushåll ovan.</p></div>
+  </div></div>`;
+}
+const WRITE_ACTS = new Set(['newPlace','sample','deletePlace','newSection','newRack','dim','rackUp','rackDown','rackTo','deleteRack','renameRack','placeOne','putHere','startMove','quickRate','dismissRemind','drinkSave','drinkWine','drinkBottle','removeBottle','histDelete','histRestore','buyToggle','saveWine','moreBottles','editWine','winSave','winClear','doImport','wipe','addMode','setWall','secMove','renamePlace','renameSection','deleteSection','eanGo','formNext']);
+function remapIds(d) {
+  const m = {}; const n = id => (id == null ? id : (m[id] = m[id] || uid()));
+  const out = merge(d);
+  out.places = out.places.map(p => ({...p, id: n(p.id), sections: (p.sections || []).map(s => ({...s, id: n(s.id), racks: (s.racks || []).map(r => ({...r, id: n(r.id)}))}))}));
+  const ws = {}; for (const w of Object.values(out.wines)) { const id = n(w.id); ws[id] = {...w, id, img: false}; } out.wines = ws;
+  out.bottles = out.bottles.filter(b => m[b.wineId]).map(b => ({...b, id: n(b.id), wineId: m[b.wineId], loc: b.loc && m[b.loc.rack] ? {...b.loc, rack: m[b.loc.rack]} : null}));
+  out.history = out.history.filter(h => m[h.wineId]).map(h => ({...h, id: n(h.id), wineId: m[h.wineId]}));
+  out.buyAgain = out.buyAgain.filter(w => m[w]).map(w => m[w]);
+  return out;
+}
+
+/* ---------- handlingar ---------- */
+function newPlace() { UI.ov = {k:'text', title:'Namn på förvaringsplatsen', ph:'Källaren', ok:'Skapa', fn: v => { const p = {id: uid(), name: v, sections: []}; S.places.push(p); UI.place = p.id; UI.section = null; UI.edit = true; }}; renderOv(); }
+function moveBottle(bid, loc) {
+  const b = S.bottles.find(x => x.id === bid); if (!b) return;
+  const prev = b.loc ? {...b.loc} : null; b.loc = loc;
+  const w = wineOf(b) || {}; const f = findRack(loc.rack);
+  save(); toast(`${prev ? 'Flyttade' : 'Placerade'} ${w.name} → ${f ? f.s.name : ''}`, () => { b.loc = prev; });
+  if (navigator.vibrate && S.settings.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+function afterPlace() {
+  if (UI.placing) { UI.placing.queue = UI.placing.queue.filter(id => id !== UI.sel); UI.sel = UI.placing.queue[0] || null; if (!UI.sel) UI.placing = null; }
+  else UI.sel = null;
+}
+function placeAt(cell) {
+  const bid = UI.sel; if (!bid) return;
+  const rid = cell.dataset.free; const f = findRack(rid); if (!f) return;
+  const b = S.bottles.find(x => x.id === bid), w = wineOf(b);
+  const ok = freeSlots(f.r, w).some(s => f.r.kind === 'free' || (s.r === +cell.dataset.r && s.c === +cell.dataset.c));
+  if (!ok) { toast(isBig(w) ? 'Storformat får bara plats i fri förvaring.' : 'Platsen är inte ledig.'); return; }
+  moveBottle(bid, f.r.kind === 'free' ? {rack: rid} : {rack: rid, r: +cell.dataset.r, c: +cell.dataset.c});
+  afterPlace(); render();
+}
+function goToBottles(bs) {
+  const placed = bs.filter(b => b.loc); if (!placed.length) { toast('Flaskan har ingen plats än.'); return; }
+  const f = findRack(placed[0].loc.rack); if (!f) return;
+  UI.tab = 'forv'; UI.place = f.p.id; UI.section = f.s.id; UI.wall = null; UI.wine = null; UI.ov = null; UI.edit = false;
+  UI.flash = placed.filter(b => findRack(b.loc.rack).s.id === f.s.id).map(b => b.id);
+  render();
+  setTimeout(() => { const el = document.querySelector(`[data-b="${UI.flash[0]}"]`); if (el) el.scrollIntoView({block:'center', behavior:'smooth'}); }, 50);
+  setTimeout(() => { UI.flash = []; }, 4200);
+}
+function openDrink(bid, hid) {
+  if (hid) { const h = S.history.find(x => x.id === hid); if (!h) return; UI.ov = {k:'drink', hid, d: JSON.parse(JSON.stringify({wineId:h.wineId, date:h.date, ratings:{...h.ratings}, occasion:h.occasion || '', food:h.food || '', note:h.note || '', price:h.price || '', buy:S.buyAgain.includes(h.wineId)}))}; }
+  else { const b = S.bottles.find(x => x.id === bid); const w = b && wineOf(b); if (!w) return; const me = S.profile.name || 'Jag'; UI.ov = {k:'drink', bid, d:{wineId:w.id, date:today(), ratings:{[me]: 0}, occasion:'', food:'', note:'', price:w.price || '', buy:S.buyAgain.includes(w.id)}}; }
+  renderOv();
+}
+function collectDrink() { const o = UI.ov; if (!o || o.k !== 'drink') return; document.querySelectorAll('[data-d]').forEach(el => { o.d[el.dataset.d] = el.value; }); }
+function setBuy(wid, on) { S.buyAgain = S.buyAgain.filter(x => x !== wid); if (on) S.buyAgain.push(wid); }
+function sample() {
+  const mk = (o) => ({...blankWine(), ...o, added: today(), cats: []});
+  const ws = [
+    mk({name:'Tre Vigne', producer:'Cantina Esempio', vintage:'2016', type:'rott', style:'Kraftigt och stramt', country:'Italien', region:'Barolo', grape:'Nebbiolo', abv:'14', price:'389', profile:{body:10, tannin:10, acid:9}, food:['Lamm','Vilt','Ost'], desc:'Kryddig doft med inslag av körsbär, ros och läder.'}),
+    mk({name:'Gran Reserva', producer:'Bodega Ejemplo', vintage:'2019', type:'rott', style:'Fruktigt och smakrikt', country:'Spanien', region:'Rioja', grape:'Tempranillo', abv:'14', price:'199', profile:{body:9, tannin:7, acid:7}, food:['Nöt','Lamm']}),
+    mk({name:'Les Clos', producer:'Domaine Exemple', vintage:'2022', type:'vitt', style:'Friskt och mineraliskt', country:'Frankrike', region:'Chablis', grape:'Chardonnay', abv:'12.5', price:'229', profile:{body:6, acid:10}, food:['Fisk','Skaldjur']}),
+    mk({name:'Côte Rose', producer:'Château Modèle', vintage:'2023', type:'rose', style:'Friskt och bärigt', country:'Frankrike', region:'Provence', grape:'Grenache, Cinsault', abv:'13', price:'149', food:['Aperitif','Fisk']}),
+    mk({name:'Brut Nature', producer:'Caves Muestra', vintage:'', type:'mouss', style:'Torrt och friskt', country:'Spanien', region:'Cava', grape:'Macabeo', abv:'11.5', price:'119', food:['Aperitif','Skaldjur']}),
+    mk({name:'Riesling Kabinett', producer:'Weingut Beispiel', vintage:'2021', type:'vitt', style:'Druvigt och blommigt', country:'Tyskland', region:'Mosel', grape:'Riesling', abv:'9', price:'169', profile:{body:5, acid:10}, food:['Fågel','Fläsk']}),
+    mk({name:'Magnum Rosso', producer:'Cantina Esempio', vintage:'2020', type:'rott', style:'Mjukt och bärigt', country:'Italien', region:'Toscana', grape:'Sangiovese', volume:1500, abv:'13.5', price:'329', food:['Pasta','Nöt']})
+  ];
+  ws.forEach(w => S.wines[w.id] = w);
+  const rk = (name) => ({id: uid(), name, kind:'grid', x:3, y:3});
+  const sec = (name, n) => ({id: uid(), name, wall:'right', racks: Array.from({length: n}, (_, i) => rk('Hutten'))});
+  const p = {id: uid(), name:'Källaren (exempel)', sections:[sec('Sektion 1 – Champagne', 1), sec('Sektion 2 – Orange', 1), sec('Sektion 3 – Vita söta', 1), sec('Sektion 4 – Röda kraftiga', 2), {...sec('Sektion 5', 1), wall:'left'}, {...sec('Sektion 6', 1), wall:'left'}, {...sec('Sektion 7', 1), wall:'left'}]};
+  p.sections[1].racks.push({id: uid(), name:'Låda storformat', kind:'free', cap:4});
+  S.places.push(p);
+  const add = (w, rack, r, c) => S.bottles.push({id: uid(), wineId: w.id, loc: rack ? (r === undefined ? {rack: rack.id} : {rack: rack.id, r, c}) : null});
+  const r4a = p.sections[3].racks[0], r4b = p.sections[3].racks[1], r3 = p.sections[2].racks[0], r1 = p.sections[0].racks[0], box = p.sections[1].racks[1];
+  add(ws[0], r4a, 0, 0); add(ws[0], r4a, 0, 1); add(ws[1], r4a, 1, 0); add(ws[1], r4b, 0, 2);
+  add(ws[2], r3, 0, 0); add(ws[5], r3, 1, 1); add(ws[3], r3, 2, 2);
+  add(ws[4], r1, 0, 0); add(ws[4], r1, 0, 1); add(ws[6], box); add(ws[2], null);
+  S.history.push({id: uid(), wineId: ws[2].id, date: `${YEAR}-11-15`, ratings: {[S.profile.name || 'Jag']: 5}, occasion:'Middag', food:'fisk', note:'', price:'229'});
+  S.history.push({id: uid(), wineId: ws[0].id, date: `${YEAR}-12-01`, ratings: {}, occasion:'Fest', food:'lammstek', note:'', price:'389'});
+  S.buyAgain.push(ws[2].id);
+  UI.place = p.id; UI.section = null; save();
+}
+
+/* ---------- händelser ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a],[data-b],[data-free]'); if (!t) return;
+  if (dragJustEnded) { dragJustEnded = false; return; }
+  if (t.dataset.b && !t.dataset.a) return cellTap(t);
+  if (t.dataset.free !== undefined && !t.dataset.a) return freeTap(t);
+  const a = t.dataset.a, id = t.dataset.id, v = t.dataset.v;
+  if (a === 'ovBg') { if (e.target === t) closeOv(); return; }
+  act(a, id, v, t, e);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (UI.ov) closeOv(); else if (UI.wine) { UI.wine = null; renderOv(); } else if (UI.settings) { UI.settings = false; renderOv(); } else if (UI.sel) { act('cancelSel'); } }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.cell[role=button]')) { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Enter' && e.target.id === 'tin') act('textOk');
+  if (e.key === 'Enter' && e.target.id === 'ean') act('eanGo');
+  if (UI.intro && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const sl = $('#slides'); if (sl) sl.scrollBy({left: (e.key === 'ArrowRight' ? 1 : -1) * sl.clientWidth, behavior:'smooth'}); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { UI.q = t.value; renderWineList(); return; }
+  if (t.id === 'hq') { UI.hq = t.value; $('#hlist').innerHTML = histList(); return; }
+  if (t.dataset.f && UI.add && UI.add.w) { UI.add.w[t.dataset.f] = t.value; if (t.dataset.f === 'name') { const er = $('#nameErr'); if (er) er.textContent = ''; } return; }
+  if (t.dataset.p && UI.add && UI.add.w) { UI.add.w.profile[t.dataset.p] = +t.value; const o = $('#pv-' + t.dataset.p); if (o) o.textContent = t.value; return; }
+  if (t.dataset.d && UI.ov && UI.ov.d) { UI.ov.d[t.dataset.d] = t.value; return; }
+  if (t.id === 'pname') { S.profile.name = t.value.trim(); save(); return; }
+  if (t.dataset.color) { S.settings.typeColors[t.dataset.color] = t.value; save(); render(); return; }
+  if (t.id === 'tin') { const er = $('#terr'); if (er) er.textContent = ''; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'dsort') { S.settings.defaultSort = t.value; UI.sort = t.value; save(); }
+  if ((t.id === 'photo' || t.id === 'photo2') && t.files && t.files[0]) {
+    const img = new Image(), url = URL.createObjectURL(t.files[0]);
+    img.onload = () => { const m = 360, sc = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); UI.add.img = c.toDataURL('image/jpeg', 0.72); URL.revokeObjectURL(url); render(); };
+    img.onerror = () => toast('Bilden kunde inte läsas.');
+    img.src = url;
+  }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'wform') { e.preventDefault(); act('formNext'); } else if (e.target.id === 'loginf') { e.preventDefault(); doLogin(); } else if (e.target.id === 'pwf') { e.preventDefault(); doPw(); } });
+document.addEventListener('scroll', e => {
+  if (e.target && e.target.id === 'slides') { const sl = e.target, i = Math.round(sl.scrollLeft / sl.clientWidth); document.querySelectorAll('#pips i').forEach((p, j) => p.classList.toggle('on', i === j)); const nb = $('#introNext'); if (nb) nb.textContent = i >= INTRO.length - 1 ? 'Kom igång ✓' : 'Gå vidare ›'; }
+}, true);
+
+function cellTap(t) {
+  if (UI.edit) return;
+  const bid = t.dataset.b;
+  if (UI.sel) { if (UI.sel === bid) { act('cancelSel'); } else if (!UI.placing) { UI.sel = bid; render(); } return; }
+  if (S.settings.moveMode === 'tap' && !(cloud() && ROLE === 'reader')) { UI.sel = bid; render(); return; }
+  UI.ov = {k:'bottle', id: bid}; renderOv();
+}
+function freeTap(t) {
+  if (UI.edit) return;
+  if (UI.sel) { if (t.classList.contains('hl')) placeAt(t); else toast('Välj ett upplyst fack.'); return; }
+  UI.target = {rack: t.dataset.free, r: t.dataset.r, c: t.dataset.c};
+  UI.ov = {k:'pickFree'}; renderOv();
+}
+
+function act(a, id, v, t, e) {
+  const o = UI.ov;
+  if (cloud() && ROLE === 'reader' && (WRITE_ACTS.has(a) || (a === 'toggle' && t && ['buy','dbuy'].includes(t.dataset.k)) || (a === 'editToggle' && !UI.edit))) { toast('Du har bara läsbehörighet i det här hushållet.'); return; }
+  if (cloud() && !CANLAYOUT && ((a === 'editToggle' && !UI.edit) || ['newPlace','sample','deletePlace','wipe'].includes(a))) { toast('Bara ägaren kan ändra layouten. Be om layouträtt.'); return; }
+  switch (a) {
+    case 'logout': signOut(); break;
+    case 'changePw': UI.settings = false; UI.pwVoluntary = true; UI.authErr = ''; UI.auth = 'pw'; render(); break;
+    case 'pwCancel': UI.auth = null; UI.pwVoluntary = false; render(); break;
+    case 'switchHH': UI.settings = false; openHousehold(id); break;
+    case 'admin': UI.admin = true; ADM.msg = ''; loadAdmin(); break;
+    case 'closeAdmin': UI.admin = false; render(); break;
+    case 'admSel': ADM.sel = id; loadAdmin(); break;
+    case 'admNewHH': UI.ov = {k:'text', title: v === 'me' ? 'Namn på ditt hushåll' : 'Namn på hushållet', ph:'Familjen Andersson', ok:'Skapa', fn: async x => { const {data, error} = await SB.from('households').insert({name: x}).select().single(); if (error) { ADM.msg = 'Hushållet kunde inte skapas: ' + error.message; renderOv(); return; } ADM.sel = data.id; if (v === 'me') { await SB.from('memberships').insert({household_id: data.id, user_id: ME.id, role: 'owner'}); await refreshMine(); if (!HH) await openHousehold(data.id); } ADM.msg = `Hushållet ${x} är skapat.`; ADM.copy = null; loadAdmin(); }}; renderOv(); break;
+    case 'admRenameHH': { const h = ADM.hh.find(x => x.id === ADM.sel); UI.ov = {k:'text', title:'Byt namn på hushållet', val:h.name, fn: async x => { await SB.from('households').update({name: x}).eq('id', h.id); await refreshMine(); loadAdmin(); }}; renderOv(); break; }
+    case 'admDelHH': { const h = ADM.hh.find(x => x.id === ADM.sel); confirmDlg(`Ta bort ${h.name}?`, 'Hela hushållet raderas: förvaring, viner, flaskor och historik. Det går inte att ångra.', 'Ta bort', async () => { const {error} = await SB.from('households').delete().eq('id', h.id); ADM.msg = error ? 'Kunde inte ta bort: ' + error.message : `${h.name} är borttaget.`; ADM.sel = null; await refreshMine(); if (h.id === HH) { HH = null; HHS.length ? await openHousehold(HHS[0].id) : (UI.auth = 'nohh', render()); } loadAdmin(); }, true); break; }
+    case 'admRole': if (v !== 'owner' && !ADM.members.some(m => m.user_id !== id && m.role === 'owner')) { ADM.msg = 'Hushållet måste ha minst en ägare. Gör någon annan till ägare först.'; ADM.copy = null; renderOv(); break; }
+      SB.from('memberships').update({role: v, can_layout: v === 'member' ? (ADM.members.find(m => m.user_id === id) || {}).can_layout || false : false}).eq('household_id', ADM.sel).eq('user_id', id).then(async () => { if (id === ME.id) await refreshMine(); loadAdmin(); }); break;
+    case 'admRemove': { if (!ADM.members.some(m => m.user_id !== id && m.role === 'owner') && (ADM.members.find(m => m.user_id === id) || {}).role === 'owner') { ADM.msg = 'Hushållet måste ha minst en ägare. Gör någon annan till ägare först.'; ADM.copy = null; renderOv(); break; } const p = ADM.profiles.find(x => x.id === id) || {}; confirmDlg(`Ta bort ${p.display_name || p.username} ur hushållet?`, 'Personen förlorar åtkomsten. Kontot finns kvar.', 'Ta bort', async () => { await SB.from('memberships').delete().eq('household_id', ADM.sel).eq('user_id', id); if (id === ME.id) await refreshMine(); loadAdmin(); }, true); break; }
+    case 'admAdd': SB.from('memberships').insert({household_id: ADM.sel, user_id: id, role: 'member'}).then(async ({error}) => { if (error) ADM.msg = 'Kunde inte lägga till: ' + error.message; if (id === ME.id) await refreshMine(); loadAdmin(); }); break;
+    case 'admCreate': {
+      const name = ($('#nu-name').value || '').trim(), user = ($('#nu-user').value || '').trim().toLowerCase(), pw = ($('#nu-pw').value || '').trim();
+      if (!/^[a-z0-9][a-z0-9._-]{1,30}$/.test(user)) { ADM.msg = 'Användarnamnet får bara innehålla a–z, 0–9, punkt, bindestreck och understreck (minst 2 tecken).'; ADM.copy = null; renderOv(); return; }
+      if (pw.length < 8) { ADM.msg = 'Startlösenordet måste ha minst 8 tecken.'; ADM.copy = null; renderOv(); return; }
+      ADM.msg = 'Skapar …'; renderOv();
+      adminCall({action: 'create', username: user, display_name: name || user, password: pw}).then(() => { ADM.msg = `Användaren är skapad. Användarnamn: ${user} · Startlösenord: ${pw}`; ADM.copy = `WineVault\nAnvändarnamn: ${user}\nStartlösenord: ${pw}\nDu väljer ett eget lösenord när du loggar in första gången.`; loadAdmin(); }, err => { ADM.msg = /already|registered|exists/i.test(err.message) ? 'Användarnamnet är redan upptaget.' : /Failed to send|FunctionsFetchError|not found|404/i.test(err.message) ? 'Funktionen admin-users är inte installerad i Supabase än. Se instruktionerna i chatten.' : 'Kunde inte skapa användaren: ' + err.message; ADM.copy = null; renderOv(); });
+      break; }
+    case 'admReset': { const p = ADM.profiles.find(x => x.id === id); const pw = genPw(); confirmDlg(`Nytt startlösenord för ${p.display_name || p.username}?`, `Det gamla lösenordet slutar fungera. Det nya blir ${pw}.`, 'Byt lösenord', () => { adminCall({action: 'reset', user_id: id, password: pw}).then(() => { ADM.msg = `Nytt startlösenord för ${p.username}: ${pw}`; ADM.copy = `WineVault\nAnvändarnamn: ${p.username}\nNytt startlösenord: ${pw}`; loadAdmin(); }, err => { ADM.msg = 'Kunde inte byta lösenord: ' + err.message; ADM.copy = null; renderOv(); }); }); break; }
+    case 'admCopy': navigator.clipboard && navigator.clipboard.writeText(ADM.copy || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
+    case 'tab': if (v === 'forv' && UI.tab === 'forv' && !UI.wine && !UI.settings) { UI.section = null; UI.wall = null; UI.flash = []; }
+                UI.tab = v; UI.ov = null; UI.wine = null; UI.settings = false; if (v !== 'forv') { UI.sel = null; UI.placing = null; } if (v === 'add' && !UI.add) UI.add = null; render(); window.scrollTo(0, 0); break;
+    case 'settings': UI.settings = true; renderOv(); break;
+    case 'closeSettings': UI.settings = false; render(); break;
+    case 'closeOv': closeOv(); break;
+    case 'confirmOk': { const fn = o.fn; UI.ov = null; fn(); save(); render(); break; }
+    case 'textOk': { const val = ($('#tin').value || '').trim(); if (!val && !o.allowEmpty) { $('#terr').textContent = 'Skriv ett namn först.'; return; } const fn = o.fn; UI.ov = null; fn(val); save(); render(); break; }
+    case 'newPlace': newPlace(); break;
+    case 'sample': sample(); UI.settings = false; UI.tab = 'forv'; render(); toast('Exempeldata tillagd. Den heter "Källaren (exempel)".'); break;
+    case 'place': UI.place = id; UI.section = null; UI.wall = null; render(); break;
+    case 'renamePlace': { const p = curPlace(); UI.ov = {k:'text', title:'Byt namn', val:p.name, fn: x => { p.name = x; }}; renderOv(); break; }
+    case 'deletePlace': { const p = curPlace(); const n = p.sections.reduce((a2, s) => a2 + s.racks.reduce((b2, r) => b2 + bottlesIn(r.id).length, 0), 0); confirmDlg(`Ta bort ${p.name}?`, n ? `${n} flaskor hamnar bland oplacerade.` : 'Platsen är tom.', 'Ta bort', () => { p.sections.forEach(s => s.racks.forEach(r => bottlesIn(r.id).forEach(b => b.loc = null))); S.places = S.places.filter(x => x !== p); UI.place = null; }, true); break; }
+    case 'editToggle': {
+      if (cloud() && UI.place && SNAP && SNAP.places[UI.place]) {
+        if (!UI.edit) { SB.rpc('acquire_edit_lock', {p: UI.place}).then(({data, error}) => { if (error && !isNetErr(error)) { toast('Redigeringsläget kunde inte startas.'); return; } if (data === false) { toast('Någon annan redigerar den här förvaringsplatsen just nu. Försök igen om en stund.'); return; } UI.edit = true; UI.sel = null; UI.placing = null; clearInterval(lockT); const pl = UI.place; lockT = setInterval(() => SB.rpc('acquire_edit_lock', {p: pl}), 60000); render(); }); break; }
+        clearInterval(lockT); SB.rpc('release_edit_lock', {p: UI.place}).then(() => {}, () => {});
+      }
+      UI.edit = !UI.edit; UI.sel = null; UI.placing = null; render(); break; }
+    case 'newSection': { const p = curPlace(); const wl = WALLS[v] ? v : (UI.wall || 'right'); UI.ov = {k:'text', title:`Ny sektion – ${WALLS[wl]}`, ph:'Sektion ' + (p.sections.length + 1), val:'Sektion ' + (p.sections.length + 1), fn: x => { const s = {id: uid(), name: x, wall: wl, racks: []}; p.sections.push(s); UI.section = s.id; }}; renderOv(); break; }
+    case 'openWall': UI.wall = v; UI.section = null; render(); window.scrollTo(0, 0); break;
+    case 'crumbRoom': UI.wall = null; UI.section = null; render(); window.scrollTo(0, 0); break;
+    case 'setWall': { const p = curPlace(), s = p.sections.find(x => x.id === UI.section); s.wall = v; p.sections = p.sections.filter(x => x !== s); p.sections.push(s); save(); render(); break; }
+    case 'secMove': { const p = curPlace(), s = p.sections.find(x => x.id === UI.section); const ws = wallSecs(p, wallOf(s)); const i = ws.indexOf(s), o = ws[i + +v]; if (!o) return; const a1 = p.sections.indexOf(s), a2 = p.sections.indexOf(o); [p.sections[a1], p.sections[a2]] = [p.sections[a2], p.sections[a1]]; save(); render(); break; }
+    case 'openSection': UI.section = id; render(); window.scrollTo(0, 0); break;
+    case 'closeSection': UI.section = null; render(); break;
+    case 'renameSection': { const s = curPlace().sections.find(x => x.id === UI.section); UI.ov = {k:'text', title:'Byt namn på sektionen', val:s.name, fn: x => { s.name = x; }}; renderOv(); break; }
+    case 'deleteSection': { const p = curPlace(), s = p.sections.find(x => x.id === UI.section); const n = s.racks.reduce((b2, r) => b2 + bottlesIn(r.id).length, 0); confirmDlg(`Ta bort ${s.name}?`, n ? `${n} flaskor hamnar bland oplacerade.` : 'Sektionen är tom.', 'Ta bort', () => { s.racks.forEach(r => bottlesIn(r.id).forEach(b => b.loc = null)); p.sections = p.sections.filter(x => x !== s); UI.section = null; }, true); break; }
+    case 'addRack': UI.ov = {k:'addRack'}; renderOv(); break;
+    case 'newRack': { const s = curPlace().sections.find(x => x.id === UI.section); const n = s.racks.length; const r = v === 'free' ? {id: uid(), name:'Fri förvaring', kind:'free', cap:6} : {id: uid(), name: v === 'hutten' ? 'Hutten' : '', kind:'grid', x:3, y:3}; s.racks.push(r); if (v === 'hutten' && s.racks.filter(x => /Hutten/.test(x.name || '')).length > 3) toast('Tips: IKEA rekommenderar högst 3 Hutten på höjden.'); UI.ov = null; save(); render(); break; }
+    case 'dim': { const f = findRack(id); const r = f.r, d = t.dataset.d, nv = (r[d] || 0) + +v; if (nv < 1 || nv > 20) return;
+      const bs = bottlesIn(r.id);
+      if (d === 'cap' && nv < bs.length) { toast('Flytta flaskorna först – det står fler flaskor än så.'); return; }
+      if (d === 'x' && bs.some(b => b.loc.c >= nv)) { toast('Flytta flaskorna i kolumnen längst till höger först.'); return; }
+      if (d === 'y' && bs.some(b => b.loc.r >= nv)) { toast('Flytta flaskorna i översta raden först.'); return; }
+      r[d] = nv; save(); render(); break; }
+    case 'rackUp': case 'rackDown': { const f = findRack(id), arr = f.s.racks, i = arr.indexOf(f.r), j = a === 'rackUp' ? i + 1 : i - 1; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; save(); render(); break; }
+    case 'rackMenu': UI.ov = {k:'rackMenu', id}; renderOv(); break;
+    case 'renameRack': { const f = findRack(id); UI.ov = {k:'text', title:`Valfri text för Våning ${f.s.racks.indexOf(f.r) + 1}`, val:f.r.name, ph:'Hutten, Röda till julen …', allowEmpty:true, fn: x => { f.r.name = x; }}; renderOv(); break; }
+    case 'rackTo': { const f = findRack(id), to = f.p.sections.find(s => s.id === v); f.s.racks = f.s.racks.filter(r => r !== f.r); to.racks.push(f.r); UI.ov = null; save(); render(); toast(`${rackLabel(f.s, f.r)} flyttades till ${to.name}. Ställ ovanför har sjunkit ner.`); break; }
+    case 'deleteRack': { const f = findRack(id); const n = bottlesIn(f.r.id).length; confirmDlg(`Ta bort ${rackLabel(f.s, f.r)}?`, n ? `${n} flaskor hamnar bland oplacerade. Ställ ovanför sjunker ner.` : 'Stället är tomt.', 'Ta bort', () => { bottlesIn(f.r.id).forEach(b => b.loc = null); f.s.racks = f.s.racks.filter(r => r !== f.r); }, true); break; }
+    case 'unplacedList': UI.ov = {k:'unplaced'}; renderOv(); break;
+    case 'placeOne': UI.ov = null; UI.placing = null; UI.sel = id; UI.tab = 'forv'; render(); break;
+    case 'putHere': { const tg = UI.target; const f = findRack(tg.rack); const w = wineOf(S.bottles.find(b => b.id === id)); const ok = f && freeSlots(f.r, w).some(s => f.r.kind === 'free' || (s.r === +tg.r && s.c === +tg.c)); if (!ok) { toast(isBig(w) ? 'Storformat får bara plats i fri förvaring.' : 'Platsen är inte ledig.'); return; } UI.ov = null; moveBottle(id, f.r.kind === 'free' ? {rack: tg.rack} : {rack: tg.rack, r: +tg.r, c: +tg.c}); render(); break; }
+    case 'startMove': UI.ov = null; UI.sel = id; render(); break;
+    case 'cancelSel': { if (UI.placing && UI.placing.queue.length) toast(`${UI.placing.queue.length} flaskor ligger bland oplacerade.`); UI.sel = null; UI.placing = null; render(); break; }
+    case 'quickRate': { const h = S.history.find(x => x.id === id); h.ratings = {...(h.ratings || {}), [S.profile.name || 'Jag']: +v}; save(); render(); toast('Betyget är sparat.'); break; }
+    case 'dismissRemind': { const h = S.history.find(x => x.id === id); h.snooze = true; save(); render(); break; }
+    case 'zoomPic': { UI.zoom = UI.zoom === id ? null : id; document.querySelectorAll('.sb').forEach(c => { const on = c.dataset.w === UI.zoom; c.classList.toggle('zoom', on); const bt = c.querySelector('.sbpic'); if (bt) bt.setAttribute('aria-pressed', on); }); break; }
+    case 'chip': UI.chip = v; render(); break;
+    case 'view': UI.view = v; render(); break;
+    case 'filterSheet': UI.ov = {k:'filter'}; renderOv(); break;
+    case 'sortSheet': UI.ov = {k:'sort'}; renderOv(); break;
+    case 'setSort': UI.sort = v; UI.ov = null; render(); break;
+    case 'filt': { const arr = UI.filt[t.dataset.k]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); renderOv(); render(); break; }
+    case 'clearFilt': UI.filt = {country:[], grape:[], food:[], place:[], drunk:false}; renderOv(); render(); break;
+    case 'openWine': UI.wine = id; UI.zoom = null; document.querySelectorAll('.sb.zoom').forEach(c => c.classList.remove('zoom')); UI.ov = null; renderOv(); break;
+    case 'closeWine': UI.wine = null; render(); break;
+    case 'askGo': { const w = S.wines[id]; const b = bottlesOf(id).find(x => x.loc); if (!b) { toast('Vinet har ingen plats än.'); return; } UI.ov = {k:'askGo', id, text: `${w.name}: ${locText(b)}`}; renderOv(); break; }
+    case 'goWine': goToBottles(bottlesOf(id)); break;
+    case 'goBottle': goToBottles([S.bottles.find(b => b.id === id)]); break;
+    case 'drinkWine': { const bs = bottlesOf(id); if (bs.length === 1) openDrink(bs[0].id); else { UI.ov = {k:'pickBottle', id}; renderOv(); } break; }
+    case 'drinkBottle': openDrink(id); break;
+    case 'removeBottle': { const b = S.bottles.find(x => x.id === id), w = wineOf(b); confirmDlg('Ta bort flaskan?', `${w.name} tas bort utan att sparas i historiken.`, 'Ta bort', () => { const i = S.bottles.indexOf(b); S.bottles.splice(i, 1); setTimeout(() => toast(`${w.name} togs bort`, () => { S.bottles.splice(i, 0, b); }), 0); }, true); break; }
+    case 'rate': { collectDrink(); const p = t.dataset.p; o.d.ratings[p] = o.d.ratings[p] === +v ? 0 : +v; renderOv(); break; }
+    case 'addPerson': { collectDrink(); const n = ($('#newp').value || '').trim(); if (n) o.d.ratings[n] = o.d.ratings[n] || 0; renderOv(); break; }
+    case 'occ': collectDrink(); o.d.occasion = o.d.occasion === v ? '' : v; renderOv(); break;
+    case 'drinkSave': {
+      collectDrink(); const d = o.d;
+      const ratings = Object.fromEntries(Object.entries(d.ratings).filter(([k, x]) => x && k !== '_skip'));
+      if (o.hid) { const h = S.history.find(x => x.id === o.hid); Object.assign(h, {date:d.date, ratings, occasion:d.occasion, food:d.food, note:d.note, price:d.price}); setBuy(d.wineId, d.buy); UI.ov = null; save(); render(); toast('Ändringarna är sparade.'); break; }
+      const b = S.bottles.find(x => x.id === o.bid); const i = S.bottles.indexOf(b);
+      const h = v === 'skip' ? {id: uid(), wineId: d.wineId, date: today(), ratings: {}, price: d.price} : {id: uid(), wineId: d.wineId, date: d.date || today(), ratings, occasion: d.occasion, food: d.food, note: d.note, price: d.price};
+      S.bottles.splice(i, 1); S.history.push(h); if (v !== 'skip') setBuy(d.wineId, d.buy);
+      UI.ov = null; if (!bottlesOf(d.wineId).length) UI.wine = null; save(); render();
+      toast(`${(S.wines[d.wineId] || {}).name} är avnjuten`, () => { S.bottles.splice(i, 0, b); S.history = S.history.filter(x => x !== h); });
+      break; }
+    case 'histDelete': { const h = S.history.find(x => x.id === o.hid); confirmDlg('Ta bort ur historiken?', 'Posten försvinner, men vinet finns kvar.', 'Ta bort', () => { S.history = S.history.filter(x => x !== h); }, true); break; }
+    case 'histRestore': { const h = S.history.find(x => x.id === o.hid); S.history = S.history.filter(x => x !== h); const nb = {id: uid(), wineId: h.wineId, loc: null}; S.bottles.push(nb); UI.ov = null; save(); render(); toast('Flaskan ligger nu bland oplacerade.'); break; }
+    case 'openHist': openDrink(null, id); break;
+    case 'buyToggle': setBuy(id, !S.buyAgain.includes(id)); save(); $('#hlist') ? ($('#hlist').innerHTML = histList()) : render(); break;
+    case 'hchip': UI.hchip = v; render(); break;
+    case 'stats': UI.ov = {k:'stats'}; renderOv(); break;
+    case 'addMode': UI.add = v === 'scan' ? {step:'scan', ean:''} : {step:'form', w: blankWine(), qty:1}; render(); break;
+    case 'addBack': UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
+    case 'eanGo': { const val = ($('#ean').value || '').replace(/\D/g, ''); UI.add.ean = val; if (!val) { toast('Skriv in streckkoden först.'); return; } const known = Object.values(S.wines).find(w => w.ean === val); if (!known) { const w = blankWine(); w.ean = val; UI.add = {step:'form', w, qty:1}; toast('Vinet finns inte sparat än. Fyll i uppgifterna.'); } render(); break; }
+    case 'winEdit': UI.ov = {k:'win', id}; renderOv(); break;
+    case 'winSave': { const w = S.wines[id]; const f = ($('#wf').value || '').replace(/\D/g, ''), z = ($('#wt').value || '').replace(/\D/g, ''); w.drinkFrom = f; w.drinkTo = z; UI.ov = null; save(); render(); toast('Drickfönstret är sparat.'); break; }
+    case 'winClear': { const w = S.wines[id]; w.drinkFrom = ''; w.drinkTo = ''; UI.ov = null; save(); render(); break; }
+    case 'photoSheet': UI.ov = {k:'photo'}; renderOv(); break;
+    case 'pickPhoto': { const inp = document.getElementById(v); UI.ov = null; renderOv(); if (inp) inp.click(); break; }
+    case 'ftype': UI.add.w.type = v; render(); break;
+    case 'ffood': { const f = UI.add.w.food; const i = f.indexOf(v); if (i >= 0) f.splice(i, 1); else f.push(v); render(); break; }
+    case 'formNext': {
+      const w = UI.add.w; w.name = (w.name || '').trim();
+      if (!w.name) { const er = $('#nameErr'); if (er) er.textContent = 'Ange vinets namn.'; const n = $('#f-name'); if (n) n.focus(); return; }
+      if (UI.add.edit) { if (UI.add.img) { w.img = true; setImg(w.id, UI.add.img); } S.wines[w.id] = w; UI.add = null; UI.tab = UI.prevTab || 'viner'; UI.wine = w.id; save(); render(); toast('Vinet är uppdaterat.'); break; }
+      UI.add.sugg = suggestCats(w); UI.add.extra = UI.add.extra || []; if (!UI.add.catsTouched) w.cats = [...UI.add.sugg]; UI.add.step = 'cats'; render(); window.scrollTo(0, 0); break; }
+    case 'backForm': UI.add.step = 'form'; render(); break;
+    case 'cat': { const c = UI.add.w.cats; const i = c.indexOf(v); if (i >= 0) c.splice(i, 1); else c.push(v); UI.add.catsTouched = true; render(); break; }
+    case 'addCat': { const n = ($('#newcat').value || '').trim(); if (!n) return; UI.add.extra.push(n); UI.add.w.cats.push(n); UI.add.catsTouched = true; render(); break; }
+    case 'qty': UI.add.qty = Math.max(1, Math.min(48, UI.add.qty + +v)); render(); break;
+    case 'saveWine': {
+      const a2 = UI.add, w = a2.w; w.added = w.added || today();
+      if (a2.img) { w.img = true; setImg(w.id, a2.img); }
+      S.wines[w.id] = w; const ids = [];
+      for (let i = 0; i < a2.qty; i++) { const b = {id: uid(), wineId: w.id, loc: null}; S.bottles.push(b); ids.push(b.id); }
+      UI.add = null; save();
+      if (v === 'place' && S.places.length) { UI.tab = 'forv'; UI.placing = {queue: ids}; UI.sel = ids[0]; UI.section = null; render(); toast(`${w.name} sparat. Välj en sektion med upplysta platser.`); }
+      else { UI.tab = 'forv'; render(); toast(S.places.length ? `${a2.qty} flaskor ligger bland oplacerade.` : 'Sparat. Bygg din förvaring för att ge flaskorna en plats.'); }
+      break; }
+    case 'moreBottles': { const w = S.wines[id]; UI.add = {step:'cats', w: JSON.parse(JSON.stringify(w)), qty:1, sugg: suggestCats(w), extra: w.cats.filter(c => !suggestCats(w).includes(c)), catsTouched:true, more:true}; UI.wine = null; UI.ov = null; UI.tab = 'add'; render(); break; }
+    case 'editWine': { const w = S.wines[id]; UI.prevTab = UI.tab; UI.add = {step:'form', w: JSON.parse(JSON.stringify(w)), qty:1, edit:true}; UI.wine = null; UI.tab = 'add'; render(); window.scrollTo(0, 0); break; }
+    case 'toggle': {
+      const k = t.dataset.k, s = S.settings;
+      if (k === 'buy') { setBuy(id, !S.buyAgain.includes(id)); save(); renderOv(); break; }
+      if (k === 'admLayout') { const m = ADM.members.find(x => x.user_id === id); SB.from('memberships').update({can_layout: !m.can_layout}).eq('household_id', ADM.sel).eq('user_id', id).then(async () => { if (id === ME.id) await refreshMine(); loadAdmin(); }); break; }
+      if (k === 'showLoc') { UI.view = UI.view === 'list' ? 'labels' : 'list'; render(); break; }
+      if (k === 'drunk') { UI.filt.drunk = !UI.filt.drunk; renderOv(); render(); break; }
+      if (k === 'dbuy') { collectDrink(); o.d.buy = !o.d.buy; renderOv(); break; }
+      if (k === 'moveMode') s.moveMode = s.moveMode === 'drag' ? 'tap' : 'drag';
+      else if (k === 'defaultView') { s.defaultView = s.defaultView === 'labels' ? 'list' : 'labels'; UI.view = s.defaultView; }
+      else s[k] = !s[k];
+      save(); renderOv(); break; }
+    case 'sens': S.settings.sens = v; save(); renderOv(); break;
+    case 'soon': S.settings.soonMonths = Math.max(3, Math.min(60, S.settings.soonMonths + +v)); save(); renderOv(); break;
+    case 'colorsSheet': UI.ov = {k:'colors'}; renderOv(); break;
+    case 'resetColors': S.settings.typeColors = {}; save(); render(); break;
+    case 'cellSheet': UI.ov = {k:'celltext'}; renderOv(); break;
+    case 'cellUp': { const c = S.settings.cellText, i = c.indexOf(v); if (i > 0) [c[i - 1], c[i]] = [c[i], c[i - 1]]; save(); render(); break; }
+    case 'cellOff': S.settings.cellText = S.settings.cellText.filter(x => x !== v); save(); render(); break;
+    case 'cellOn': S.settings.cellText.push(v); save(); render(); break;
+    case 'exportSheet': UI.ov = {k:'export'}; renderOv(); break;
+    case 'copyExp': { const txt = $('#exp').value; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => toast('Kopierat.'), () => { $('#exp').select(); toast('Markera och kopiera texten manuellt.'); }); break; }
+    case 'importSheet': UI.ov = {k:'import'}; renderOv(); break;
+    case 'doImport': { try { const d = JSON.parse($('#imp').value); if (!d || !Array.isArray(d.places)) throw 0; const keep = {settings: S.settings, profile: S.profile}; S = cloud() ? remapIds(d) : merge(d); if (cloud()) { S.settings = keep.settings; S.profile = keep.profile; } UI.ov = null; UI.place = null; save(); render(); toast('Importen är klar.'); } catch (x) { $('#imperr').textContent = 'Texten kunde inte läsas. Klistra in hela exporten.'; } break; }
+    case 'wipe': confirmDlg('Rensa all data?', 'Alla platser, viner och historik tas bort. Det går inte att ångra.', 'Rensa', () => { const keep = {...S.settings}; S = defaults(); S.settings = {...keep, introSeen:true}; UI.place = null; UI.section = null; UI.settings = false; }, true); break;
+    case 'showIntro': UI.settings = false; UI.intro = true; renderOv(); break;
+    case 'introNext': { const sl = $('#slides'); const i = Math.round(sl.scrollLeft / sl.clientWidth); if (i >= INTRO.length - 1) act('introDone'); else sl.scrollTo({left: (i + 1) * sl.clientWidth, behavior:'smooth'}); break; }
+    case 'introDone': UI.intro = false; S.settings.introSeen = true; save(); render(); break;
+  }
+}
+
+/* ---------- Drag & Drop ---------- */
+let drag = null, dragJustEnded = false, pressT = null;
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.cell.full'); if (!c || UI.edit || S.settings.moveMode !== 'drag' || UI.placing || (cloud() && ROLE === 'reader')) return;
+  const sx = e.clientX, sy = e.clientY, bid = c.dataset.b;
+  pressT = setTimeout(() => startDrag(c, bid, sx, sy, e.pointerId), 260);
+  const cancel = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10 && !drag) { clearTimeout(pressT); off(); } };
+  const off = () => { document.removeEventListener('pointermove', cancel); document.removeEventListener('pointerup', up); };
+  const up = () => { clearTimeout(pressT); off(); };
+  document.addEventListener('pointermove', cancel); document.addEventListener('pointerup', up);
+});
+document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, {passive: false});
+document.addEventListener('contextmenu', e => { if (drag || e.target.closest('.cell.full')) e.preventDefault(); });
+function startDrag(c, bid, x, y, pid) {
+  const b = S.bottles.find(z => z.id === bid); if (!b) return;
+  UI.sel = bid; render();
+  const cell = document.querySelector(`[data-b="${bid}"]`); if (cell) cell.classList.add('lift');
+  const g = document.createElement('div'); g.className = 'dghost'; g.style.background = typeColor((wineOf(b) || {}).type); g.innerHTML = cellLines(wineOf(b) || {}); g.style.left = x + 'px'; g.style.top = y + 'px'; document.body.appendChild(g);
+  drag = {bid, g, hov:null};
+  if (navigator.vibrate && S.settings.vibrate) try { navigator.vibrate(10); } catch (e) {}
+  document.addEventListener('pointermove', dragMove); document.addEventListener('pointerup', dragEnd); document.addEventListener('pointercancel', dragEnd);
+}
+function dragMove(e) {
+  if (!drag) return; e.preventDefault();
+  drag.g.style.left = e.clientX + 'px'; drag.g.style.top = e.clientY + 'px';
+  const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest('.cell.hl');
+  if (c !== drag.hov) { if (drag.hov) drag.hov.classList.remove('hov'); drag.hov = c; if (c) { c.classList.add('hov'); if (navigator.vibrate && S.settings.vibrate) try { navigator.vibrate(12); } catch (x) {} } }
+  if (e.clientY < 80) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 140) window.scrollBy(0, 12);
+}
+function dragEnd() {
+  if (!drag) return;
+  document.removeEventListener('pointermove', dragMove); document.removeEventListener('pointerup', dragEnd); document.removeEventListener('pointercancel', dragEnd);
+  const {g, hov} = drag; g.remove(); drag = null; dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 350);
+  if (hov) placeAt(hov); else { UI.sel = null; render(); }
+}
+
+
+/* ---------- flytta sektioner (redigeringsläge) ---------- */
+let sdrag = null;
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-sid]'); if (!t || !UI.edit) return;
+  const sx = e.clientX, sy = e.clientY, sid = t.dataset.sid;
+  const timer = setTimeout(() => startSecDrag(sid, sx, sy), 300);
+  const mv = ev => { if (!sdrag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) { clearTimeout(timer); off(); } };
+  const off = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
+  const up = () => { clearTimeout(timer); off(); };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+});
+document.addEventListener('touchmove', e => { if (sdrag) e.preventDefault(); }, {passive: false});
+function startSecDrag(sid, x, y) {
+  const p = curPlace(), s = p && p.sections.find(z => z.id === sid); if (!s) return;
+  document.querySelectorAll(`[data-sid="${sid}"]`).forEach(el => el.classList.add('sdrag'));
+  const g = document.createElement('div'); g.className = 'sghost'; g.textContent = s.name; g.style.left = x + 'px'; g.style.top = y + 'px'; document.body.appendChild(g);
+  sdrag = {sid, g, tgt: null, zone: null, cls: ''};
+  if (navigator.vibrate && S.settings.vibrate) try { navigator.vibrate(10); } catch (z) {}
+  document.addEventListener('pointermove', secMove); document.addEventListener('pointerup', secEnd); document.addEventListener('pointercancel', secEnd);
+}
+function clearIns() { if (!sdrag) return; if (sdrag.tgt) sdrag.tgt.classList.remove(sdrag.cls); if (sdrag.zone) sdrag.zone.classList.remove('dropzone'); sdrag.tgt = null; sdrag.zone = null; sdrag.cls = ''; }
+function secMove(e) {
+  if (!sdrag) return; e.preventDefault();
+  sdrag.g.style.left = e.clientX + 'px'; sdrag.g.style.top = e.clientY + 'px';
+  sdrag.g.style.display = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); sdrag.g.style.display = '';
+  clearIns(); if (!el) return;
+  const zone = el.closest('[data-wall]'); if (!zone) return;
+  const tile = el.closest('[data-sid]');
+  if (tile && tile.dataset.sid !== sdrag.sid && zone.contains(tile)) {
+    const r = tile.getBoundingClientRect(), ax = zone.dataset.axis;
+    const before = ax === 'x' ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
+    sdrag.tgt = tile; sdrag.cls = ax === 'x' ? (before ? 'ins-l' : 'ins-r') : (before ? 'ins-t' : 'ins-b'); sdrag.before = before; tile.classList.add(sdrag.cls);
+  }
+  sdrag.zone = zone; zone.classList.add('dropzone');
+  if (e.clientY < 80) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 140) window.scrollBy(0, 12);
+}
+function secEnd() {
+  if (!sdrag) return;
+  document.removeEventListener('pointermove', secMove); document.removeEventListener('pointerup', secEnd); document.removeEventListener('pointercancel', secEnd);
+  const d = sdrag; d.g.remove(); sdrag = null; dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 350);
+  const p = curPlace(), s = p.sections.find(z => z.id === d.sid);
+  if (!d.zone || !s) { render(); return; }
+  const wall = d.zone.dataset.wall, rev = d.zone.dataset.rev === '1';
+  const prevWall = wallOf(s), prevOrder = p.sections.slice();
+  const arr = wallSecs(p, wall).filter(z => z !== s);
+  let idx = arr.length;
+  if (d.tgt) { const t = arr.findIndex(z => z.id === d.tgt.dataset.sid); if (t >= 0) idx = (d.before !== rev) ? t : t + 1; }
+  arr.splice(idx, 0, s); s.wall = wall;
+  p.sections = [...p.sections.filter(z => z !== s && wallOf(z) !== wall), ...arr];
+  if (d.tgt) d.tgt.classList.remove(d.cls); d.zone.classList.remove('dropzone');
+  save(); render();
+  toast(`${s.name} flyttades${prevWall !== wall ? ' till ' + WALLS[wall].toLowerCase() : ''}.`, () => { s.wall = prevWall; p.sections = prevOrder; });
+}
+
+/* ---------- start ---------- */
+if (CFG) bootCloud(); else { render(); connectDb(); }
+}
+</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

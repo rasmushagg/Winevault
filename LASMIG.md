@@ -1,0 +1,45 @@
+# WineVault – etapp 2
+
+Här är filerna som läggs i GitHub-repot `winevault`. Appen loggar in mot Supabase och delar data inom hushållet.
+
+## Vad som finns här
+
+| Fil | Vad den gör |
+|---|---|
+| `index.html` | Själva appen |
+| `config.js` | Supabase-adressen och den publika nyckeln |
+| `manifest.json`, `sw.js`, `icons/` | Gör att appen kan läggas på hemskärmen och fungerar utan uppkoppling |
+| `vendor/` | Supabase-biblioteket |
+| `supabase/schema.sql` | Databasen. Körs en gång i Supabase SQL Editor |
+| `supabase/functions/admin-users/index.ts` | Funktionen som skapar användare åt dig som admin |
+
+## Steg för steg
+
+1. **Nyckeln** är redan inlagd i `config.js`. Lägg aldrig in secret key, service_role key eller databaslösenordet där.
+2. **Databasen.** Supabase › SQL Editor › New query. Klistra in hela `supabase/schema.sql` och tryck Run. Det går att köra flera gånger.
+3. **Ditt konto.** Supabase › Authentication › Users › Add user › Create new user.
+   - E-post: `rasmus@winevault.app`
+   - Ett lösenord du väljer
+   - Kryssa i Auto Confirm User
+4. **Gör dig till admin.** Kör i SQL Editor:
+   ```sql
+   update public.profiles set is_app_admin = true, must_change_pw = false where username = 'rasmus';
+   ```
+5. **Funktionen för nya användare.** Supabase › Edge Functions › Deploy a new function › Via Editor. Döp den till `admin-users`, klistra in hela `supabase/functions/admin-users/index.ts` och tryck Deploy. Nycklarna som funktionen behöver finns redan i Supabase, du behöver inte lägga in något.
+6. **Lägg upp appen.** GitHub › repot `winevault` › Add file › Upload files. Dra in innehållet i zippen (inte själva zip-filen) och tryck Commit changes.
+7. **Slå på sidan.** Repot › Settings › Pages › Source: Deploy from a branch › Branch: `main`, mapp `/ (root)` › Save. Efter någon minut finns appen på `https://rasmushagg.github.io/winevault/`.
+8. **Första inloggningen.** Logga in med användarnamnet `rasmus`. Gå till Inställningar › Hushåll och medlemmar › Nytt hushåll åt mig.
+9. **Flytta över testdatan.** I testversionen: Inställningar › Exportera vinlistan › kopiera. I nya appen: Inställningar › Importera › klistra in. Bilder följer inte med och läggs in igen.
+10. **Hemskärmen.** iPhone: öppna adressen i Safari › Dela › Lägg till på hemskärmen. Android: Chrome › meny › Installera app.
+
+## Bjuda in någon
+
+Inställningar › Hushåll och medlemmar › Ny användare. Appen visar användarnamn och startlösenord som du kan kopiera och skicka. Lägg sedan till personen i hushållet och välj roll:
+
+- **Ägare** kan göra allt.
+- **Medlem** kan lägga till, flytta och markera som avnjuten. Slå på "Får ändra layouten" om personen också ska få möblera om.
+- **Läsare** kan bara titta.
+
+## Uppdatera appen senare
+
+Ladda upp nya filer på samma sätt (Add file › Upload files). Filer med samma namn ersätts. `config.js` behöver du bara ladda upp igen om den har ändrats.
