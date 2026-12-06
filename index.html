@@ -87,7 +87,9 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .mid{display:flex;flex-direction:column;gap:10px;min-width:0}
 .brow{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
 .floor{flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center;border:1px dashed #555;border-radius:10px;padding:6px;min-height:60px}
-.wlab{font-size:12px;color:var(--acc2);text-align:left;min-height:28px;font-weight:600}
+.wlab{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:36px;padding:6px 10px;margin-bottom:6px;border:1px solid var(--acc);border-radius:10px;background:rgba(62,123,90,.22);color:#fff;font-size:13px;font-weight:600;text-align:left;line-height:1.2}
+.wlab::after{content:'›';font-size:20px;line-height:1;color:var(--acc2)}
+.wlab:active{background:rgba(62,123,90,.45)}
 .addsec{border:1.5px dashed #6b6b6b;border-radius:10px;min-height:40px;font-size:13px;color:var(--mut)}
 .sec.c{min-height:84px;padding:8px;gap:4px;border-radius:10px}
 .sec.c .n{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
@@ -698,13 +700,13 @@ function vSections(p) {
   let h = `<div class="row" style="margin:6px 0 4px"><h2 class="sp" style="margin:0">${esc(p.name)}</h2>${UI.edit ? `<button class="btn ghost" data-a="renamePlace">${IC.edit} Byt namn</button>` : ''}</div><p class="sm mut" style="margin:0 0 10px">${UI.edit ? 'Håll fingret på en sektion och dra den till en ny plats, även till en annan vägg.' : UI.sel ? 'Gröna sektioner har lediga platser.' : 'Sett uppifrån, med dörren nederst. Tryck på en vägg eller en sektion.'}</p>`;
   const col = (w) => {
     const secs = wallSecs(p, w).slice().reverse();
-    return `<div class="wcol" data-wall="${w}" data-axis="y" data-rev="1"><button class="wlab" data-a="openWall" data-v="${w}">${WALLS[w]} ›</button>${secs.map(s => secTile(s, selW)).join('')}${UI.edit ? `<button class="addsec" data-a="newSection" data-v="${w}">+ Sektion</button>` : ''}</div>`;
+    return `<div class="wcol" data-wall="${w}" data-axis="y" data-rev="1"><button class="wlab" data-a="openWall" data-v="${w}">${WALLS[w]}</button>${secs.map(s => secTile(s, selW)).join('')}${UI.edit ? `<button class="addsec" data-a="newSection" data-v="${w}">+ Sektion</button>` : ''}</div>`;
   };
   const hasL = wallSecs(p, 'left').length || UI.edit, hasR = wallSecs(p, 'right').length || UI.edit;
   const back = wallSecs(p, 'back'), free = wallSecs(p, 'free');
   h += `<div class="room" style="grid-template-columns:${hasL ? 'minmax(0,1fr)' : '14px'} minmax(0,${back.length || free.length || UI.edit ? '1.15fr' : '.6fr'}) ${hasR ? 'minmax(0,1fr)' : '14px'}">`
     + (hasL ? col('left') : '<div></div>')
-    + `<div class="mid">${back.length || UI.edit ? `<div class="wcol"><button class="wlab" data-a="openWall" data-v="back">${WALLS.back} ›</button><div class="brow" data-wall="back" data-axis="x" data-rev="0">${back.map(s => secTile(s, selW)).join('')}</div>${UI.edit ? `<button class="addsec" data-a="newSection" data-v="back">+ Sektion</button>` : ''}</div>` : ''}<div class="floor" data-wall="free" data-axis="y" data-rev="0">${free.length || UI.edit ? `<button class="wlab" data-a="openWall" data-v="free">${WALLS.free} ›</button>` : ''}${free.map(s => secTile(s, selW)).join('')}${UI.edit ? `<button class="addsec" data-a="newSection" data-v="free">+ Sektion</button>` : ''}</div></div>`
+    + `<div class="mid">${back.length || UI.edit ? `<div class="wcol"><button class="wlab" data-a="openWall" data-v="back">${WALLS.back}</button><div class="brow" data-wall="back" data-axis="x" data-rev="0">${back.map(s => secTile(s, selW)).join('')}</div>${UI.edit ? `<button class="addsec" data-a="newSection" data-v="back">+ Sektion</button>` : ''}</div>` : ''}<div class="floor" data-wall="free" data-axis="y" data-rev="0">${free.length || UI.edit ? `<button class="wlab" data-a="openWall" data-v="free">${WALLS.free} ›</button>` : ''}${free.map(s => secTile(s, selW)).join('')}${UI.edit ? `<button class="addsec" data-a="newSection" data-v="free">+ Sektion</button>` : ''}</div></div>`
     + (hasR ? col('right') : '<div></div>') + `</div><div class="door"><i></i><span>${IC.up.replace('<svg', '<svg style="width:16px"')} Dörr</span><i></i></div>`;
   if (!p.sections.length && !UI.edit) h += `<div style="margin-top:14px"><p class="mut sm">Inga sektioner än. En sektion är en del av en vägg där ett eller flera ställ står.</p><button class="btn pri" data-a="editToggle">Börja bygga ${IC.edit}</button></div>`;
   if (UI.edit) h += `<div style="margin-top:16px"><button class="btn dan" data-a="deletePlace">${IC.trash} Ta bort ${esc(p.name)}</button></div>`;
