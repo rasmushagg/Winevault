@@ -142,6 +142,13 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .cell.lift{opacity:.35}
 .cell.press{animation:press .6s linear forwards}
 @keyframes press{from{box-shadow:0 0 0 0 #fff}to{box-shadow:0 0 0 4px #fff;transform:scale(1.06)}}
+.bi{display:flex;gap:12px;align-items:flex-start}
+.bi-pic{width:56px;height:84px;flex:none;border-radius:8px;background:#353535;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.bi-pic img,.bi-pic svg{max-width:100%;max-height:100%;object-fit:contain}
+.bi-ls{margin-top:12px;display:grid;gap:6px}
+.bi-l{display:flex;gap:10px;font-size:15px}
+.bi-l>span:first-child{width:22px;height:22px;text-align:center;flex:none;color:#fff;display:flex;align-items:center;justify-content:center}
+.bi-l>span:first-child svg{width:20px;height:20px}
 .movehint{margin:-4px 0 12px;padding:8px 12px;border-radius:10px;background:rgba(62,123,90,.22);border:1px solid var(--acc);font-size:14px}
 .cell.flash{animation:fl 1s ease-in-out 4}
 @keyframes fl{50%{box-shadow:0 0 0 4px var(--acc2);transform:scale(1.08)}}
@@ -647,7 +654,7 @@ function toast(text, undo) {
 function confirmDlg(title, text, ok, fn, danger) {
   UI.ov = {k:'confirm', title, text, ok, fn, danger}; renderOv();
 }
-function closeOv() { UI.ov = null; renderOv(); }
+function closeOv() { if (UI.ov && UI.ov.k === 'binfo' && navPushed > 0) { navIgnore++; navPushed--; history.back(); } UI.ov = null; renderOv(); }
 
 /* ---------- render ---------- */
 function render() {
@@ -744,7 +751,7 @@ function vSection(p, s) {
   const selB = UI.sel ? S.bottles.find(b => b.id === UI.sel) : null, selW = selB ? wineOf(selB) : null;
   const wl = wallOf(s), vo = viewOrder(p, wl), vi = vo.indexOf(s), prev = vo[vi - 1], next = vo[vi + 1];
   let h = `<div class="crumb"><button data-a="crumbRoom">${esc(p.name)}</button> › <button data-a="openWall" data-v="${wl}">${WALLS[wl]}</button> ›</div><div class="row" style="margin:2px 0 12px"><h2 class="sp" style="margin:0">${esc(s.name)}</h2>${!UI.edit && !UI.placing && canMove() ? toggleHtml('moveOn', '', UI.moveSec === s.id, '', 'Flytta') : ''}${UI.edit ? `<button class="ib" data-a="renameSection" aria-label="Byt namn på sektionen">${IC.edit}</button><button class="ib" data-a="deleteSection" aria-label="Ta bort sektionen">${IC.trash}</button>` : ''}${miniMap(p, s.id, wl)}</div>`;
-  if (!UI.edit && UI.moveSec !== s.id && !UI.sel && !UI.placing && s.racks.length) h += `<p class="sm mut" style="margin:-6px 0 12px">Tryck på en flaska för att se vinet.${canMove() ? ' Håll inne för att flytta den.' : ''}</p>`;
+  if (!UI.edit && UI.moveSec !== s.id && !UI.sel && !UI.placing && s.racks.length) h += `<p class="sm mut" style="margin:-6px 0 12px">Tryck på en flaska för att se vilket vin det är.${canMove() ? ' Håll inne för att flytta den.' : ''}</p>`;
   if (!UI.edit && UI.moveSec === s.id && !UI.sel) h += `<div class="movehint" role="status">${S.settings.moveMode === 'drag' ? 'Håll fingret på en flaska och dra den till en ledig plats.' : 'Tryck på en flaska och sedan på en ledig plats.'}</div>`;
   if (UI.edit) h += `<div class="card" style="margin-bottom:12px"><span class="lbl" style="margin-top:0">Står vid</span><span class="seg">${Object.entries(WALLS).map(([k, n]) => `<button class="${wl === k ? 'on' : ''}" data-a="setWall" data-v="${k}">${n.replace(' vägg', '')}</button>`).join('')}</span>${wl !== 'free' ? `<div class="row" style="margin-top:10px"><span class="sm sp">Ordning längs väggen</span><button class="btn" data-a="secMove" data-v="-1" ${wallSecs(p, wl).indexOf(s) ? '' : 'disabled style="opacity:.4"'}>${wl === 'back' ? 'Vänster' : 'Närmare dörren'}</button><button class="btn" data-a="secMove" data-v="1" ${wallSecs(p, wl).indexOf(s) < wallSecs(p, wl).length - 1 ? '' : 'disabled style="opacity:.4"'}>${wl === 'back' ? 'Höger' : 'Längre in'}</button></div>` : ''}</div>`;
   if (UI.edit) h += `<button class="btn pri full" style="margin-bottom:12px" data-a="addRack">Lägg till ställ ${IC.plus}</button>`;
@@ -962,7 +969,7 @@ function renderOv() {
   if (UI.admin && SB) h += vAdmin();
   const o = UI.ov;
   if (o) {
-    const mid = ['confirm', 'askGo', 'text'].includes(o.k);
+    const mid = ['confirm', 'askGo', 'text', 'binfo'].includes(o.k);
     h += `<div class="ov${mid ? ' mid' : ''}" data-a="ovBg"><div class="sheet" role="dialog" aria-modal="true">${ovBody(o)}</div></div>`;
   }
   if (UI.intro && !UI.auth && !UI.admin) h += vIntro();
@@ -973,6 +980,12 @@ function ovBody(o) {
   const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
   if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
   if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
+  if (o.k === 'binfo') { const b = S.bottles.find(x => x.id === o.id), w = b && wineOf(b); if (!w) return hd('Flaska');
+    const st = drinkStatus(w), t = TYPE[w.type] || {}, n = bottlesOf(w.id).length, flag = FLAGS[(w.country || '').trim()] || '';
+    const line = (ic, txt) => txt ? `<div class="bi-l"><span aria-hidden="true">${ic}</span><span>${esc(txt)}</span></div>` : '';
+    return `<div class="bi"><div class="bi-pic" style="--c:${esc(typeColor(w.type))}">${picHtml(w)}</div><div class="sp"><div class="sm mut" style="text-transform:uppercase;letter-spacing:.04em">${esc([t.s, w.style].filter(Boolean).join(' · '))}</div><h2 class="serif" style="margin:2px 0 2px">${esc(w.name || 'Namnlöst vin')}</h2><div class="mut sm">${esc([w.producer, w.vintage].filter(Boolean).join(' · '))}</div></div><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>
+      <div class="bi-ls">${line(flag || IC.pin, [w.country, w.region].filter(Boolean).join(', '))}${line(IC.glass, w.grape)}${line(IC.history, st.k === 'none' ? '' : st.t)}${line(IC.pin, locText(b))}${line(IC.bottle, n > 1 ? `${n} flaskor av det här vinet` : 'Sista flaskan av det här vinet')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn sp" data-a="closeOv">Stäng ${IC.x}</button><button class="btn sp" data-a="openWine" data-id="${w.id}">Visa vin ›</button></div>`; }
   if (o.k === 'askGo') return `<h2>Vill du gå till flaskans plats?</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="goWine" data-id="${o.id}">Visa plats ${IC.check}</button></div>`;
   if (o.k === 'bottle') { const b = S.bottles.find(x => x.id === o.id); const w = b && wineOf(b); if (!w) return hd('Flaska');
     return hd(esc(w.name)) + `<p class="mut" style="margin-top:0">${esc([origin(w), w.vintage].filter(Boolean).join(', '))} · ${esc(locText(b))}</p><div class="list"><button class="btn full" data-a="openWine" data-id="${w.id}">Visa vin ${IC.bottle.replace('<svg', '<svg style="width:20px"')}</button><button class="btn full" data-a="startMove" data-id="${b.id}">Flytta ${IC.pin}</button><button class="btn pri full" data-a="drinkBottle" data-id="${b.id}">Avnjuten ${IC.glass}</button><button class="btn dan full" data-a="removeBottle" data-id="${b.id}">Ta bort utan att dricka ${IC.trash}</button></div>`; }
@@ -1317,7 +1330,7 @@ function cellTap(t) {
   const bid = t.dataset.b;
   if (UI.sel) { if (UI.sel === bid) { act('cancelSel'); } else if (!UI.placing) { UI.sel = bid; render(); } return; }
   if (UI.moveSec === UI.section && canMove()) { if (S.settings.moveMode === 'tap') { UI.sel = bid; render(); } return; }
-  const b = S.bottles.find(x => x.id === bid); if (b && S.wines[b.wineId]) act('openWine', b.wineId);
+  navPush(); UI.ov = {k:'binfo', id: bid}; renderOv();
 }
 function freeTap(t) {
   if (UI.edit) return;
@@ -1410,7 +1423,7 @@ function act(a, id, v, t, e) {
     case 'setSort': UI.sort = v; UI.ov = null; render(); break;
     case 'filt': { const arr = UI.filt[t.dataset.k]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); renderOv(); render(); break; }
     case 'clearFilt': UI.filt = {country:[], grape:[], food:[], place:[], drunk:false}; renderOv(); render(); break;
-    case 'openWine': if (!UI.wine) navPush(); UI.wine = id; UI.zoom = null; document.querySelectorAll('.sb.zoom').forEach(c => c.classList.remove('zoom')); UI.ov = null; renderOv(); break;
+    case 'openWine': if (!UI.wine && !(o && o.k === 'binfo')) navPush(); UI.wine = id; UI.zoom = null; document.querySelectorAll('.sb.zoom').forEach(c => c.classList.remove('zoom')); UI.ov = null; renderOv(); break;
     case 'closeWine': if (navPushed > 0) { navIgnore++; navPushed--; history.back(); } UI.wine = null; render(); break;
     case 'askGo': { const w = S.wines[id]; const b = bottlesOf(id).find(x => x.loc); if (!b) { toast('Vinet har ingen plats än.'); return; } UI.ov = {k:'askGo', id, text: `${w.name}: ${locText(b)}`}; renderOv(); break; }
     case 'goWine': goToBottles(bottlesOf(id)); break;
