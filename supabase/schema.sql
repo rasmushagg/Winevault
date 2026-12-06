@@ -336,6 +336,13 @@ begin
 end $$;
 
 -- =========================================================
+-- Rättigheter för inloggade användare (raderna ovan bestämmer vad var och en får se)
+-- =========================================================
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+
+-- =========================================================
 -- Gör dig själv till admin (kör efter att du skapat ditt konto)
 -- Byt 'rasmus' mot ditt användarnamn:
 -- update public.profiles set is_app_admin = true, must_change_pw = false where username = 'rasmus';

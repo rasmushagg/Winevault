@@ -475,7 +475,8 @@ async function afterLogin() {
   try {
     const {data: {user}} = await SB.auth.getUser();
     if (!user) { UI.auth = 'login'; render(); return; }
-    const {data: prof} = await SB.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    const {data: prof, error: pe} = await SB.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (pe && !isNetErr(pe)) { console.warn('WineVault profil', pe); UI.auth = 'login'; UI.authErr = 'Inloggad, men databasen nekade åtkomst (' + (pe.code || pe.message) + '). Kör schema.sql igen i Supabase.'; render(); return; }
     ME = prof || {id: user.id, username: (user.email || '').split('@')[0], display_name: '', is_app_admin: false, must_change_pw: false};
     if (ME.must_change_pw) { UI.auth = 'pw'; render(); return; }
     const {data: ms} = await SB.from('memberships').select('household_id, role, can_layout, households(name)').eq('user_id', user.id);
