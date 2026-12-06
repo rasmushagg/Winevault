@@ -65,7 +65,7 @@ async function byGtin(ean: string): Promise<any | null> {
   return null;
 }
 const TYPES: [RegExp, string][] = [[/röd/i, "rott"], [/vit/i, "vitt"], [/ros/i, "rose"], [/mouss|champ/i, "mouss"], [/dessert|söt|sött/i, "sott"], [/stark|port|sherry|madeira/i, "stark"]];
-const FOODMAP: Record<string, string> = { "Nötkött": "Nöt", "Nöt": "Nöt", "Lamm": "Lamm", "Vilt": "Vilt", "Fläsk": "Fläsk", "Fågel": "Fågel", "Fisk": "Fisk", "Skaldjur": "Skaldjur", "Ost": "Ost", "Pasta": "Pasta", "Grönsaker": "Vegetariskt", "Vegetariskt": "Vegetariskt", "Dessert": "Dessert", "Aperitif": "Aperitif", "Sällskapsdryck": "Aperitif" };
+const FOODMAP: Record<string, string> = { "Nötkött": "Nöt", "Nöt": "Nöt", "Kött": "Nöt", "Lamm": "Lamm", "Vilt": "Vilt", "Fläsk": "Fläsk", "Fågel": "Fågel", "Fisk": "Fisk", "Skaldjur": "Skaldjur", "Ost": "Ost", "Pasta": "Pasta", "Grönsaker": "Vegetariskt", "Vegetariskt": "Vegetariskt", "Dessert": "Dessert", "Aperitif": "Aperitif", "Sällskapsdryck": "Aperitif" };
 const num = (v: unknown) => (v === null || v === undefined || v === "" ? "" : String(v));
 const FOODWORDS: [RegExp, string][] = [[/nöt|biff|entrecôte|oxfilé/i, "Nöt"], [/lamm/i, "Lamm"], [/vilt|hjort|älg|rådjur/i, "Vilt"], [/fläsk|gris/i, "Fläsk"], [/kyckling|fågel|anka|kalkon/i, "Fågel"], [/fisk|lax|torsk/i, "Fisk"], [/skaldjur|räkor|hummer|ostron/i, "Skaldjur"], [/\bost/i, "Ost"], [/pasta/i, "Pasta"], [/vegetari|grönsak/i, "Vegetariskt"], [/dessert/i, "Dessert"], [/aperitif|sällskap/i, "Aperitif"]];
 function foodFromText(t: string) {
@@ -83,9 +83,11 @@ function normalize(p: any) {
   const base = Array.isArray(p.images) && p.images[0]?.imageUrl ? p.images[0].imageUrl : (p.productId ? `https://product-cdn.systembolaget.se/productimages/${p.productId}/${p.productId}` : "");
   const img = base ? `${SITE}/_next/image/?url=${encodeURIComponent(base + "_100.webp")}&w=384&q=75` : "";
   const imgCdn = base ? `${base}_400.png` : "";
-  const grapes = Array.isArray(p.grapes) ? p.grapes.join(", ") : (p.grapes ?? "");
-  const desc = [p.color, p.taste, p.usage].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-  const food = [...new Set([...(p.tasteSymbols ?? []).map((s: string) => FOODMAP[s]).filter(Boolean), ...foodFromText(desc)])];
+  // Sökningen ger listor, streckkodsuppslaget ger text med semikolon ("Grenache;Syrah").
+  const list = (v: any): string[] => Array.isArray(v) ? v.map(String) : (typeof v === "string" && v ? v.split(";").map((x) => x.trim()).filter(Boolean) : []);
+  const grapes = list(p.grapes).join(", ");
+  const desc = [p.color, p.aroma, p.taste, p.usage].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  const food = [...new Set([...list(p.tasteSymbols).map((s: string) => FOODMAP[s]).filter(Boolean), ...foodFromText(desc)])];
   const prof = { body: num(p.tasteClockBody), tannin: num(p.tasteClockRoughness), acid: num(p.tasteClockFruitacid), sweet: num(p.tasteClockSweetness) };
   // Alla noll betyder att Systembolaget saknar smakprofil för varan.
   const noProf = ["body", "tannin", "acid", "sweet"].every((k) => !Number((prof as any)[k]));
@@ -102,7 +104,7 @@ function normalize(p: any) {
     grape: grapes,
     volume: p.volume ? Math.round(Number(p.volume)) : 750,
     abv: num(p.alcoholPercentage),
-    price: num(p.price),
+    price: num(p.price ?? p.priceInclVat),
     profile: noProf ? { body: "", tannin: "", acid: "", sweet: "" } : prof,
     food,
     desc,
