@@ -81,8 +81,9 @@ function normalize(p: any) {
   const type = (TYPES.find(([re]) => re.test(lvl)) ?? [null, "rott"])[1];
   // Bilder: samma bildproxy som systembolaget.se använder (direktlänkar till CDN fungerar inte alltid).
   const base = Array.isArray(p.images) && p.images[0]?.imageUrl ? p.images[0].imageUrl : (p.productId ? `https://product-cdn.systembolaget.se/productimages/${p.productId}/${p.productId}` : "");
-  const img = base ? `${SITE}/_next/image/?url=${encodeURIComponent(base + "_100.webp")}&w=384&q=75` : "";
-  const imgCdn = base ? `${base}_400.png` : "";
+  // Systembolaget har bilderna i storlekarna 20–800 px. _600 är skarp även förstorad på mobilen.
+  const img = base ? `${SITE}/_next/image/?url=${encodeURIComponent(base + "_600.webp")}&w=640&q=85` : "";
+  const imgCdn = base ? `${base}_600.png` : "";
   // Sökningen ger listor, streckkodsuppslaget ger text med semikolon ("Grenache;Syrah").
   const list = (v: any): string[] => Array.isArray(v) ? v.map(String) : (typeof v === "string" && v ? v.split(";").map((x) => x.trim()).filter(Boolean) : []);
   const grapes = list(p.grapes).join(", ");

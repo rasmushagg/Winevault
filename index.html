@@ -174,8 +174,8 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 /* Viner */
 .serif{font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:600}
 .sb{background:#3f4a44;border-radius:14px;position:relative;overflow:hidden}
-.sbm{display:flex;gap:14px;width:100%;padding:16px 16px 16px 24px}
-.sbpic{width:96px;flex:none;height:176px;display:grid;place-items:center;border-radius:10px;transition:width .25s ease,height .25s ease}
+.sbm{display:flex;gap:12px;width:100%;padding:12px 16px 12px 24px}
+.sbpic{width:70px;flex:none;height:128px;display:grid;place-items:center;border-radius:10px;transition:width .25s ease,height .25s ease}
 .sb.zoom .sbpic{width:170px;height:290px;background:#47524c}
 .sbt{text-align:left;transition:font-size .25s ease,padding .25s ease}
 .sb.zoom .sbt{font-size:13px;padding-left:4px}
@@ -235,6 +235,7 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .torch svg{width:26px;height:26px}.torch.on{background:#fff;color:#222}
 .spin{width:36px;height:36px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc2);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.sbhero{height:300px;background:#4a4a4a}
 .bestcard{border:1px solid var(--acc)}
 .sbhit{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
 .sbhit-pic{width:44px;height:64px;flex:none;display:flex;align-items:center;justify-content:center}
@@ -597,7 +598,9 @@ function getImg(w) {
   }
   return null;
 }
-const picHtml = w => { const i = getImg(w) || (w && w.imgUrl), alt2 = !getImg(w) && w && w.imgUrl2 && /^https:\/\//.test(w.imgUrl2) ? ` onerror="this.onerror=null;this.src='${esc(w.imgUrl2)}'"` : ''; return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt=""${alt2}>` : bottleArt(typeColor(w && w.type)); };
+// Äldre sparade bildlänkar pekade på Systembolagets minsta bild (100 px): byt till 600 px.
+const sharpImg = u => typeof u === 'string' ? u.replace(/_100\.webp/, '_600.webp').replace(/(_next\/image\/\?url=[^&]+)&w=\d+&q=\d+/, '$1&w=640&q=85').replace(/_400\.png$/, '_600.png') : u;
+const picHtml = w => { const i = getImg(w) || (w && sharpImg(w.imgUrl)), alt2 = !getImg(w) && w && w.imgUrl2 && /^https:\/\//.test(w.imgUrl2) ? ` onerror="this.onerror=null;this.src='${esc(sharpImg(w.imgUrl2))}'"` : ''; return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt=""${alt2}>` : bottleArt(typeColor(w && w.type)); };
 
 /* ---------- uppslag ---------- */
 const typeColor = k => (S.settings.typeColors && S.settings.typeColors[k]) || (TYPE[k] ? TYPE[k].c : '#9a9a9a');
@@ -899,6 +902,7 @@ function vAdd() {
     return top + `<div class="list" style="margin-top:16px"><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="scan"><span class="sp" style="text-align:left"><h2 style="margin:0">Skanna</h2><span class="mut sm">Streckkoden på flaskan</span></span><span style="width:44px;color:var(--acc2)">${IC.addScan}</span></button><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="manual"><span class="sp" style="text-align:left"><h2 style="margin:0">Manuellt</h2><span class="mut sm">Fyll i uppgifterna själv</span></span><span style="width:40px;color:var(--acc2)">${IC.edit}</span></button></div>`;
   }
   if (a.step === 'scan') return top + vScan(a);
+  if (a.step === 'sbview') return top + vSbView(a);
   if (a.step === 'form') return top + vForm(a);
   if (a.step === 'cats') return top + vCats(a);
   return top;
@@ -1206,7 +1210,7 @@ function sbToWine(p, ean) {
 function openSbForm(p) {
   const ean = UI.add.ean || '';
   if (ean && SB) sbCall({action: 'remember', ean, data: p}).catch(() => {});
-  UI.add = {step: 'form', w: sbToWine(p, ean), qty: 1, fromSb: true, back: {ean, products: UI.add.products, state: UI.add.state, q: UI.add.q}};
+  UI.add = {step: 'sbview', w: sbToWine(p, ean), qty: 1, fromSb: true, back: {ean, products: UI.add.products, state: UI.add.state, q: UI.add.q}};
   render(); window.scrollTo(0, 0);
 }
 async function lookupEan(code) {
@@ -1221,7 +1225,7 @@ async function lookupEan(code) {
     if (!UI.add || UI.add.ean !== ean) return;
     const ps = (r && r.products) || [];
     UI.add.off = r.off || null; UI.add.q = r.query || (r.off ? [r.off.brand, r.off.name].filter(Boolean).join(' ') : '');
-    if (ps.length === 1 && !r.off) { openSbForm(ps[0]); toast(r.cached ? 'Känd flaska – uppgifterna är uppdaterade från Systembolaget.' : 'Hämtat från Systembolaget. Kontrollera uppgifterna.'); return; }
+    if (ps.length === 1 && !r.off) { openSbForm(ps[0]); toast(r.cached ? 'Känd flaska – uppgifterna är uppdaterade från Systembolaget.' : 'Hämtat från Systembolaget.'); return; }
     UI.add.products = ps; UI.add.state = ps.length ? 'list' : 'none';
   } catch (e) {
     if (!UI.add || UI.add.ean !== ean) return;
@@ -1235,6 +1239,24 @@ async function sbSearchUi() {
   try { const r = await sbCall({action: 'search', q}); UI.add.products = (r && r.products) || []; UI.add.state = UI.add.products.length ? 'list' : 'nohit'; }
   catch (e) { UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte installerad i Supabase än.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Sökningen misslyckades: ' + e.message); }
   render();
+}
+// Skannat vin: bild först, sedan uppgifterna. Därifrån Lägg till (kategorier, antal, plats) eller Ändra uppgifter.
+function vSbView(a) {
+  const w = a.w, p = w.profile || {}, st = drinkStatus(w), flag = FLAGS[(w.country || '').trim()] || '';
+  const prof = profKeys(w).filter(([k]) => p[k] !== undefined && p[k] !== '' && p[k] !== null);
+  const facts = [['Producent', w.producer], ['Land', [flag, w.country].filter(Boolean).join(' ')], ['Region', w.region], ['Druva', w.grape], ['Volym', w.volume ? w.volume + ' ml' : ''], ['Alkohol', w.abv ? w.abv + ' %' : ''], ['Pris', kr(w.price)], ['Artikelnr', w.artnr], ['Streckkod', w.ean]].filter(x => x[1]);
+  return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button>
+  <div class="hero sbhero" style="margin-top:8px">${picHtml(w)}</div>
+  <div class="cat">${esc([TYPE[w.type] ? TYPE[w.type].n : '', w.style].filter(Boolean).join(', '))}</div>
+  <h1 class="serif" style="margin:4px 0;font-size:28px;line-height:1.15">${esc(w.name)}</h1>
+  <div class="mut">${esc([w.producer, w.vintage].filter(Boolean).join(' · '))}</div>
+  <div class="row wrap" style="margin:12px 0">${w.price ? `<span class="tag" style="font-size:15px">${esc(kr(w.price))}</span>` : ''}${st.k !== 'none' ? `<span class="tag">${esc(st.t)}</span>` : ''}${w.organic ? '<span class="tag">Ekologiskt</span>' : ''}</div>
+  <div class="row" style="margin-bottom:14px"><button class="btn pri sp" data-a="formNext">Lägg till ${IC.plus}</button><button class="btn sp" data-a="sbEdit">Ändra ${IC.edit}</button></div>
+  ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3><div class="prof">${prof.map(([k, n]) => `<span class="mut">${n}</span><span class="pbar"><i style="width:${Math.round(+p[k] / 12 * 100)}%"></i></span><span>${+p[k]}</span>`).join('')}</div></div>` : ''}
+  ${(w.food || []).length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Passar till</h3><div class="chk">${w.food.map(f => `<span class="chip on" style="pointer-events:none">${esc(f)}</span>`).join('')}</div></div>` : ''}
+  ${w.desc ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Beskrivning</h3><p style="margin:0" class="mut">${esc(w.desc)}</p></div>` : ''}
+  <div class="card" style="margin-bottom:12px"><dl class="facts">${facts.map(([x, y]) => `<dt>${x}</dt><dd>${esc(y)}</dd>`).join('')}</dl></div>
+  <p class="sm mut" style="text-align:center">Uppgifterna kommer från Systembolaget.</p>`;
 }
 function vScan(a) {
   const st = a.state || 'cam';
@@ -1616,9 +1638,11 @@ function act(a, id, v, t, e) {
     case 'stats': UI.ov = {k:'stats'}; renderOv(); break;
     case 'addMode': CAM.err = ''; UI.add = v === 'scan' ? {step:'scan', ean:''} : {step:'form', w: blankWine(), qty:1}; render(); break;
     case 'addBack': if (UI.add && UI.add.from) { addReturn(); break; }
-      if (UI.add && UI.add.step === 'form' && UI.add.back && UI.add.back.products && UI.add.back.products.length > 1) { const bk = UI.add.back; UI.add = {step:'scan', ean: bk.ean, products: bk.products, state:'list', q: bk.q}; render(); break; } UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
+      if (UI.add && UI.add.step === 'form' && UI.add.fromSb) { UI.add.step = 'sbview'; render(); window.scrollTo(0, 0); break; }
+      if (UI.add && UI.add.step === 'sbview' && UI.add.back && UI.add.back.products && UI.add.back.products.length > 1) { const bk = UI.add.back; UI.add = {step:'scan', ean: bk.ean, products: bk.products, state:'list', q: bk.q}; render(); break; } UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
     case 'eanGo': { const val = ($('#ean').value || '').replace(/\D/g, ''); if (val.length < 8) { toast('Skriv in alla siffror under streckkoden.'); return; } lookupEan(val); break; }
     case 'sbSearch': sbSearchUi(); break;
+    case 'sbEdit': UI.add.step = 'form'; render(); window.scrollTo(0, 0); break;
     case 'sbAll': UI.add.showAll = true; render(); break;
     case 'sbPick': openSbForm(UI.add.products[+v]); break;
     case 'rescan': UI.add = {step:'scan', ean:''}; CAM.err = ''; render(); break;
@@ -1641,7 +1665,7 @@ function act(a, id, v, t, e) {
       if (!w.name) { const er = $('#nameErr'); if (er) er.textContent = 'Ange vinets namn.'; const n = $('#f-name'); if (n) n.focus(); return; }
       if (UI.add.edit) { if (UI.add.img) { w.img = true; setImg(w.id, UI.add.img); } S.wines[w.id] = w; UI.add = null; UI.tab = UI.prevTab || 'viner'; UI.wine = w.id; save(); render(); toast('Vinet är uppdaterat.'); break; }
       UI.add.sugg = suggestCats(w); UI.add.extra = UI.add.extra || []; if (!UI.add.catsTouched) w.cats = [...UI.add.sugg]; UI.add.step = 'cats'; render(); window.scrollTo(0, 0); break; }
-    case 'backForm': if (UI.add.more) { addReturn(); break; } UI.add.step = 'form'; render(); break;
+    case 'backForm': if (UI.add.more) { addReturn(); break; } UI.add.step = UI.add.fromSb ? 'sbview' : 'form'; render(); break;
     case 'cat': { const c = UI.add.w.cats; const i = c.indexOf(v); if (i >= 0) c.splice(i, 1); else c.push(v); UI.add.catsTouched = true; render(); break; }
     case 'addCat': { const n = ($('#newcat').value || '').trim(); if (!n) return; UI.add.extra.push(n); UI.add.w.cats.push(n); UI.add.catsTouched = true; render(); break; }
     case 'qty': UI.add.qty = Math.max(1, Math.min(48, UI.add.qty + +v)); render(); break;
