@@ -154,7 +154,9 @@ Deno.serve(async (req) => {
       // Felsökning: prova flera tänkbara sätt att slå upp en streckkod och rapportera vad som svarar.
       const ean = String(b.ean ?? "").replace(/\D/g, "");
       const E = "https://api-extern.systembolaget.se";
-      const urls = [
+      // Egna adresser från testsidan: bara Systembolagets api-extern, sökvägar som börjar med /sb-api-. {ean} byts mot streckkoden.
+      const own = Array.isArray(b.paths) ? b.paths.map((x: unknown) => String(x).trim()).filter((x: string) => /^\/sb-api-[\w\-\/?=&{}.%]*$/.test(x)).slice(0, 40).map((x: string) => E + x.replaceAll("{ean}", ean)) : [];
+      const urls = own.length ? own : [
         `${API}?size=3&textQuery=${ean}`,
         `${API}?size=3&textQuery=0${ean}`,
         `${API}?size=3&ean=${ean}`,
