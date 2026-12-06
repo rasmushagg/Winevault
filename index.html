@@ -925,6 +925,7 @@ function vForm(a) {
 function suggestCats(w) {
   const s = [];
   if (TYPE[w.type]) s.push(TYPE[w.type].n);
+  if (w.organic) s.push('Ekologiskt');
   if (w.country) s.push(w.country.trim());
   if (w.region) s.push(w.region.trim());
   (w.grape || '').split(/[,/&]| och /).map(x => x.trim()).filter(Boolean).forEach(x => s.push(x));
@@ -1196,7 +1197,7 @@ async function sbCall(body) {
 }
 function sbToWine(p, ean) {
   const w = blankWine();
-  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', sbId: p.sbId || ''});
+  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', sbId: p.sbId || '', organic: !!p.organic});
   const pp = p.profile || {}; w.profile = {body: pp.body || '', tannin: pp.tannin || '', sweet: pp.sweet || '', acid: pp.acid || ''};
   w.food = (p.food || []).filter(f => FOODS.includes(f));
   return w;

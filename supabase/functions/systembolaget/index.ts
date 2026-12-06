@@ -62,7 +62,7 @@ function normalize(p: any) {
   const type = (TYPES.find(([re]) => re.test(lvl)) ?? [null, "rott"])[1];
   const img = Array.isArray(p.images) && p.images[0]?.imageUrl ? `${p.images[0].imageUrl}_400.png` : "";
   const grapes = Array.isArray(p.grapes) ? p.grapes.join(", ") : (p.grapes ?? "");
-  const desc = [p.taste, p.usage].filter(Boolean).join(" ").trim();
+  const desc = [p.color, p.taste, p.usage].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
   const food = [...new Set([...(p.tasteSymbols ?? []).map((s: string) => FOODMAP[s]).filter(Boolean), ...foodFromText(desc)])];
   const prof = { body: num(p.tasteClockBody), tannin: num(p.tasteClockRoughness), acid: num(p.tasteClockFruitacid), sweet: num(p.tasteClockSweetness) };
   // Alla noll betyder att Systembolaget saknar smakprofil för varan.
@@ -85,6 +85,7 @@ function normalize(p: any) {
     food,
     desc,
     imgUrl: img,
+    organic: !!p.isOrganic,
     category: lvl,
   };
 }
