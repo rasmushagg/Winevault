@@ -47,6 +47,23 @@ async function sbSearch(q: string, size = 20): Promise<any> {
   return await r.json();
 }
 
+// Systembolagets mobilgränssnitt (samma som deras app). Streckkoden ska vara GTIN-14, alltså med en nolla före EAN-13.
+const MOBILE = "https://api-extern.systembolaget.se/sb-api-mobile/v1";
+async function sbGet(path: string): Promise<{ status: number; data: any }> {
+  const call = () => fetch(MOBILE + path, { headers: { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
+  let r = await call();
+  if (r.status === 401 || r.status === 403) { const k = await findKey(); if (k && k !== apiKey) { apiKey = k; r = await call(); } }
+  let data: any = null; try { data = await r.json(); } catch (_) { /* tomt svar */ }
+  return { status: r.status, data };
+}
+async function byGtin(ean: string): Promise<any | null> {
+  const tries = [...new Set([ean.padStart(14, "0"), ean])];
+  for (const g of tries) {
+    const { status, data } = await sbGet(`/product/gtin/${g}`);
+    if (status === 200 && data && (data.productId || data.productNumber)) return data;
+  }
+  return null;
+}
 const TYPES: [RegExp, string][] = [[/röd/i, "rott"], [/vit/i, "vitt"], [/ros/i, "rose"], [/mouss|champ/i, "mouss"], [/dessert|söt|sött/i, "sott"], [/stark|port|sherry|madeira/i, "stark"]];
 const FOODMAP: Record<string, string> = { "Nötkött": "Nöt", "Nöt": "Nöt", "Lamm": "Lamm", "Vilt": "Vilt", "Fläsk": "Fläsk", "Fågel": "Fågel", "Fisk": "Fisk", "Skaldjur": "Skaldjur", "Ost": "Ost", "Pasta": "Pasta", "Grönsaker": "Vegetariskt", "Vegetariskt": "Vegetariskt", "Dessert": "Dessert", "Aperitif": "Aperitif", "Sällskapsdryck": "Aperitif" };
 const num = (v: unknown) => (v === null || v === undefined || v === "" ? "" : String(v));
@@ -58,9 +75,14 @@ function foodFromText(t: string) {
 const sentence = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : "");
 
 function normalize(p: any) {
+  // Mobilgränssnittet kan ange smakklockorna som en lista i stället för egna fält.
+  if (Array.isArray(p.tasteClocks)) for (const t of p.tasteClocks) { const k = String(t.key ?? ""); const key = k.charAt(0).toLowerCase() + k.slice(1); if (p[key] === undefined || p[key] === null) p[key] = t.value; }
   const lvl = [p.categoryLevel2, p.categoryLevel1].filter(Boolean).join(" ");
   const type = (TYPES.find(([re]) => re.test(lvl)) ?? [null, "rott"])[1];
-  const img = Array.isArray(p.images) && p.images[0]?.imageUrl ? `${p.images[0].imageUrl}_400.png` : "";
+  // Bilder: samma bildproxy som systembolaget.se använder (direktlänkar till CDN fungerar inte alltid).
+  const base = Array.isArray(p.images) && p.images[0]?.imageUrl ? p.images[0].imageUrl : (p.productId ? `https://product-cdn.systembolaget.se/productimages/${p.productId}/${p.productId}` : "");
+  const img = base ? `${SITE}/_next/image/?url=${encodeURIComponent(base + "_100.webp")}&w=384&q=75` : "";
+  const imgCdn = base ? `${base}_400.png` : "";
   const grapes = Array.isArray(p.grapes) ? p.grapes.join(", ") : (p.grapes ?? "");
   const desc = [p.color, p.taste, p.usage].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
   const food = [...new Set([...(p.tasteSymbols ?? []).map((s: string) => FOODMAP[s]).filter(Boolean), ...foodFromText(desc)])];
@@ -85,6 +107,7 @@ function normalize(p: any) {
     food,
     desc,
     imgUrl: img,
+    imgUrl2: imgCdn,
     organic: !!p.isOrganic,
     category: lvl,
   };
@@ -99,6 +122,43 @@ async function offName(ean: string): Promise<{ name: string; brand: string } | n
     const name = (j.product.product_name_sv || j.product.product_name || j.product.generic_name || "").trim();
     const brand = String(j.product.brands ?? "").split(",")[0].trim();
     return name || brand ? { name, brand } : null;
+  } catch (_) { return null; }
+}
+// UPCitemdb: gratis provnivå utan konto (begränsat antal uppslag per dag).
+async function upcName(ean: string): Promise<{ name: string; brand: string } | null> {
+  try {
+    const r = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${ean}`, { headers: { "Accept": "application/json" } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const it = (j.items ?? [])[0];
+    if (!it) return null;
+    const name = String(it.title ?? "").trim(), brand = String(it.brand ?? "").trim();
+    return name || brand ? { name, brand } : null;
+  } catch (_) { return null; }
+}
+// Poäng för hur väl en träff matchar söktexten (märke + namn från streckkodsdatabasen).
+const fold = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+const STOP = new Set(["vin", "wine", "vino", "vins", "the", "de", "la", "le", "les", "du", "di", "del", "and", "et", "cl", "ml", "75cl", "750ml", "rouge", "blanc", "red", "white", "aop", "aoc", "doc", "docg"]);
+function rank(products: any[], q: string) {
+  const toks = [...new Set(fold(q).split(/\s+/).filter((t) => t.length > 1 && !STOP.has(t) && !/^\d{1,3}$/.test(t)))];
+  const year = (q.match(/\b(19|20)\d{2}\b/) ?? [""])[0];
+  for (const p of products) {
+    const hay = fold(`${p.name} ${p.producer}`);
+    const hit = toks.length ? toks.filter((t) => hay.includes(t)).length / toks.length : 0;
+    p.score = Math.round((hit + (p.volume === 750 ? 0.05 : 0) + (year && p.vintage === year ? 0.1 : 0)) * 100) / 100;
+  }
+  products.sort((a, b) => b.score - a.score);
+  if (products[0] && products[0].score >= 0.75 && (!products[1] || products[1].score <= products[0].score - 0.2)) products[0].best = true;
+  return products;
+}
+// Hämta aktuell version av ett sparat vin via artikelnumret (ny årgång, nytt pris).
+async function fresh(cached: any): Promise<any> {
+  if (cached?.sbId) { try { const { status, data } = await sbGet(`/product/productId/${cached.sbId}`); if (status === 200 && data?.productId) return normalize(data); } catch (_) { /* prova sökningen */ } }
+  if (!cached?.artnr) return null;
+  try {
+    const res = await sbSearch(cached.artnr, 5);
+    const p = (res.products ?? []).find((x: any) => String(x.productNumber) === String(cached.artnr) || String(x.productNumberShort) === String(cached.artnr).slice(0, -2));
+    return p ? normalize(p) : null;
   } catch (_) { return null; }
 }
 const isWineish = (p: any) => !/öl|cider|sprit|alkoholfri/i.test(`${p.categoryLevel1 ?? ""}`) || /vin/i.test(`${p.categoryLevel1 ?? ""}`);
@@ -117,17 +177,30 @@ Deno.serve(async (req) => {
       const ean = String(b.ean ?? "").replace(/\D/g, "");
       if (ean.length < 8) return json({ error: "Ogiltig streckkod." }, 400);
       const { data: hit } = await db.from("wine_cache").select("data, fetched_at").eq("ean", ean).maybeSingle();
-      if (hit?.data) return json({ products: [hit.data], cached: true });
+      if (hit?.data) {
+        const f = await fresh(hit.data);
+        if (f) { await db.from("wine_cache").update({ data: f, artnr: f.artnr, fetched_at: new Date().toISOString() }).eq("ean", ean); return json({ products: [f], cached: true }); }
+        return json({ products: [hit.data], cached: true, stale: true });
+      }
+      const g = await byGtin(ean);
+      if (g) {
+        const p = normalize(g);
+        await db.from("wine_cache").upsert({ ean, artnr: p.artnr, data: p, fetched_at: new Date().toISOString() });
+        return json({ products: [p], cached: false, source: "gtin" });
+      }
       const res = await sbSearch(ean, 10);
       let products = (res.products ?? []).filter(isWineish).map(normalize);
       let off: { name: string; brand: string } | null = null, query = "";
       if (!products.length) {
         off = await offName(ean);
+        let src = off ? "Open Food Facts" : "";
+        if (!off) { off = await upcName(ean); if (off) src = "UPCitemdb"; }
         if (off) {
+          (off as any).src = src;
           // Sök först på märke + namn, sedan bara namnet.
           const tries = [...new Set([[off.brand, off.name].filter(Boolean).join(" "), off.name].filter((x) => x && x.length > 2))];
           for (const q of tries) {
-            products = ((await sbSearch(q, 20)).products ?? []).filter(isWineish).map(normalize);
+            products = rank(((await sbSearch(q, 20)).products ?? []).filter(isWineish).map(normalize), [off.brand, off.name].join(" "));
             query = q;
             if (products.length) break;
           }
@@ -142,7 +215,7 @@ Deno.serve(async (req) => {
       const q = String(b.q ?? "").trim();
       if (q.length < 2) return json({ products: [] });
       const res = await sbSearch(q, 20);
-      return json({ products: (res.products ?? []).filter(isWineish).map(normalize) });
+      return json({ products: rank((res.products ?? []).filter(isWineish).map(normalize), q) });
     }
     if (b.action === "remember") {
       // Användaren valde rätt vin för en streckkod: spara så att nästa skanning går direkt.
@@ -188,7 +261,9 @@ Deno.serve(async (req) => {
       return json({ ean, results: out });
     }
     if (b.action === "raw") {
-      const res = await sbSearch(String(b.q ?? ""), 3);
+      const q = String(b.q ?? "").trim();
+      if (/^\d{8,14}$/.test(q)) { const r = await sbGet(`/product/gtin/${q.padStart(14, "0")}`); return json(r.data ?? { status: r.status }); }
+      const res = await sbSearch(q, 3);
       return json(res);
     }
     return json({ error: "Okänd åtgärd." }, 400);

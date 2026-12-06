@@ -235,6 +235,7 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .torch svg{width:26px;height:26px}.torch.on{background:#fff;color:#222}
 .spin{width:36px;height:36px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc2);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.bestcard{border:1px solid var(--acc)}
 .sbhit{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
 .sbhit-pic{width:44px;height:64px;flex:none;display:flex;align-items:center;justify-content:center}
 .sbhit-pic img,.sbhit-pic svg{max-width:100%;max-height:100%;object-fit:contain}
@@ -596,7 +597,7 @@ function getImg(w) {
   }
   return null;
 }
-const picHtml = w => { const i = getImg(w) || (w && w.imgUrl); return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt="">` : bottleArt(typeColor(w && w.type)); };
+const picHtml = w => { const i = getImg(w) || (w && w.imgUrl), alt2 = !getImg(w) && w && w.imgUrl2 && /^https:\/\//.test(w.imgUrl2) ? ` onerror="this.onerror=null;this.src='${esc(w.imgUrl2)}'"` : ''; return i && /^(data:image\/|https:\/\/)/.test(i) ? `<img src="${esc(i)}" alt=""${alt2}>` : bottleArt(typeColor(w && w.type)); };
 
 /* ---------- uppslag ---------- */
 const typeColor = k => (S.settings.typeColors && S.settings.typeColors[k]) || (TYPE[k] ? TYPE[k].c : '#9a9a9a');
@@ -1197,7 +1198,7 @@ async function sbCall(body) {
 }
 function sbToWine(p, ean) {
   const w = blankWine();
-  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', sbId: p.sbId || '', organic: !!p.organic});
+  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', imgUrl2: p.imgUrl2 || '', sbId: p.sbId || '', organic: !!p.organic});
   const pp = p.profile || {}; w.profile = {body: pp.body || '', tannin: pp.tannin || '', sweet: pp.sweet || '', acid: pp.acid || ''};
   w.food = (p.food || []).filter(f => FOODS.includes(f));
   return w;
@@ -1220,7 +1221,7 @@ async function lookupEan(code) {
     if (!UI.add || UI.add.ean !== ean) return;
     const ps = (r && r.products) || [];
     UI.add.off = r.off || null; UI.add.q = r.query || (r.off ? [r.off.brand, r.off.name].filter(Boolean).join(' ') : '');
-    if (ps.length === 1 && !r.off) { openSbForm(ps[0]); toast(r.cached ? 'Hämtat från WineVaults minne. Kontrollera uppgifterna.' : 'Hämtat från Systembolaget. Kontrollera uppgifterna.'); return; }
+    if (ps.length === 1 && !r.off) { openSbForm(ps[0]); toast(r.cached ? 'Känd flaska – uppgifterna är uppdaterade från Systembolaget.' : 'Hämtat från Systembolaget. Kontrollera uppgifterna.'); return; }
     UI.add.products = ps; UI.add.state = ps.length ? 'list' : 'none';
   } catch (e) {
     if (!UI.add || UI.add.ean !== ean) return;
@@ -1230,7 +1231,7 @@ async function lookupEan(code) {
 }
 async function sbSearchUi() {
   const q = ($('#sbq').value || '').trim(); if (q.length < 2) { toast('Skriv minst två tecken.'); return; }
-  UI.add.q = q; UI.add.searched = true; UI.add.state = 'searching'; render();
+  UI.add.q = q; UI.add.searched = true; UI.add.showAll = false; UI.add.state = 'searching'; render();
   try { const r = await sbCall({action: 'search', q}); UI.add.products = (r && r.products) || []; UI.add.state = UI.add.products.length ? 'list' : 'nohit'; }
   catch (e) { UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte installerad i Supabase än.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Sökningen misslyckades: ' + e.message); }
   render();
@@ -1246,8 +1247,10 @@ function vScan(a) {
   else if (st === 'cam') body = `<div class="scanbox"><video id="cam" playsinline muted autoplay></video><div class="scanframe" aria-hidden="true"><i></i></div><button id="torchBtn" class="torch" data-a="torch" aria-label="Ficklampa" aria-pressed="false" hidden>${IC.light}</button></div><p class="sm mut" style="text-align:center;margin:10px 0 0">Håll streckkoden inom ramen.</p>`;
   else if (st === 'looking' || st === 'searching') body = `<div class="card" style="text-align:center;padding:28px"><div class="spin" aria-hidden="true"></div><p style="margin:12px 0 0">${st === 'looking' ? `Hämtar ${esc(a.ean)} från Systembolaget …` : 'Söker …'}</p></div>`;
   else if (st === 'known') body = `<div class="card"><div class="sm mut">Finns redan i din förvaring · ${esc(a.ean)}</div><div class="wn">${esc(known.name)} ${esc(known.vintage || '')}</div>${drunk ? `<div class="sm acc">Avnjuten ${esc(drunk.date)} ${ratingText(drunk)}</div>` : ''}<div class="row wrap" style="margin-top:10px"><button class="btn pri" data-a="moreBottles" data-id="${known.id}">Lägg till fler flaskor ${IC.plus}</button><button class="btn" data-a="openWine" data-id="${known.id}">Visa vin</button></div></div><button class="btn full" style="margin-top:10px" data-a="rescan">Skanna en annan ${IC.scan}</button>`;
-  else if (st === 'list') body = `<p class="mut" style="margin:4px 0 10px">${a.off && !a.searched ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt Open Food Facts. Här är Systembolagets träffar` : a.q ? `Träffar för "${esc(a.q)}"` : `Flera viner matchar ${esc(a.ean)}`}. Välj rätt:</p><div class="list">${list}</div>`;
-  else if (st === 'none') body = `<div class="card"><h3>Hittade inget på streckkoden</h3><p class="mut" style="margin:0">${a.off ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt Open Food Facts, men Systembolaget hittade inget med det namnet.` : `${esc(a.ean)} finns inte i Systembolagets sökning eller i Open Food Facts.`} Sök på namnet från etiketten nedan, eller fyll i själv.</p></div>`;
+  else if (st === 'list' && a.products[0] && a.products[0].best && !a.showAll) { const p = a.products[0];
+    body = `<div class="card bestcard"><div class="sm acc">Bästa träff${a.off ? ` för "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}"` : ''}</div><div class="sbhit" style="margin-top:8px"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="">` : bottleArt(typeColor(p.type))}</span><span class="sp"><b style="display:block">${esc(p.name)}</b><span class="sm mut">${esc([p.producer, p.vintage, p.price ? p.price + ' kr' : '', p.artnr ? 'nr ' + p.artnr : ''].filter(Boolean).join(' · '))}</span></span></div><p style="margin:12px 0 0">Är det här rätt vin?</p><div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="sbPick" data-v="0">Ja, bekräfta ${IC.check}</button>${a.products.length > 1 ? `<button class="btn sp" data-a="sbAll">Visa alla ${a.products.length}</button>` : ''}</div></div>`; }
+  else if (st === 'list') body = `<p class="mut" style="margin:4px 0 10px">${a.off && !a.searched ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt ${esc(a.off.src || 'Open Food Facts')}. Här är Systembolagets träffar` : a.q ? `Träffar för "${esc(a.q)}"` : `Flera viner matchar ${esc(a.ean)}`}. Välj rätt:</p><div class="list">${list}</div>`;
+  else if (st === 'none') body = `<div class="card"><h3>Hittade inget på streckkoden</h3><p class="mut" style="margin:0">${a.off ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt ${esc(a.off.src || 'Open Food Facts')}, men Systembolaget hittade inget med det namnet.` : `${esc(a.ean)} finns varken hos Systembolaget, Open Food Facts eller UPCitemdb.`} Sök på namnet från etiketten nedan, eller fyll i själv.</p></div>`;
   else if (st === 'nohit') body = `<div class="card"><p class="mut" style="margin:0">Inga viner hittades för "${esc(a.q)}". Prova ett annat ord eller artikelnumret.</p></div>`;
   else if (st === 'error') body = `<div class="card"><h3>Det gick inte att hämta</h3><p class="mut" style="margin:0">${esc(a.err || '')}</p></div>`;
   const manual = st === 'cam' ? `<details class="card" style="margin-top:12px"${CAM.err ? ' open' : ''}><summary>Skriv in streckkoden</summary><div class="row" style="margin-top:10px"><input id="ean" class="sp" inputmode="numeric" autocomplete="off" placeholder="7312040017017" value="${esc(a.ean || '')}"><button class="btn pri" data-a="eanGo">Hämta</button></div></details>` : '';
@@ -1616,6 +1619,7 @@ function act(a, id, v, t, e) {
       if (UI.add && UI.add.step === 'form' && UI.add.back && UI.add.back.products && UI.add.back.products.length > 1) { const bk = UI.add.back; UI.add = {step:'scan', ean: bk.ean, products: bk.products, state:'list', q: bk.q}; render(); break; } UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
     case 'eanGo': { const val = ($('#ean').value || '').replace(/\D/g, ''); if (val.length < 8) { toast('Skriv in alla siffror under streckkoden.'); return; } lookupEan(val); break; }
     case 'sbSearch': sbSearchUi(); break;
+    case 'sbAll': UI.add.showAll = true; render(); break;
     case 'sbPick': openSbForm(UI.add.products[+v]); break;
     case 'rescan': UI.add = {step:'scan', ean:''}; CAM.err = ''; render(); break;
     case 'manualForm': { const w = blankWine(); w.ean = UI.add.ean || ''; UI.add = {step:'form', w, qty:1}; render(); window.scrollTo(0, 0); break; }
