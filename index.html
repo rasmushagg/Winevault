@@ -665,7 +665,7 @@ function render() {
 function curPlace() { let p = S.places.find(x => x.id === UI.place); if (!p) { p = S.places[0] || null; UI.place = p ? p.id : null; } return p; }
 function vForv() {
   const p = curPlace();
-  let h = `<div class="top"><h1>Förvaring</h1><div class="row">${S.places.length && (!cloud() || CANLAYOUT) ? `<button class="ib" data-a="editToggle" aria-label="${UI.edit ? 'Avsluta redigering' : 'Redigera förvaringen'}">${UI.edit ? IC.check : IC.edit}</button>` : ''}<button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div></div>`;
+  let h = `<div class="top">${UI.section || UI.wall ? `<button class="ib" data-a="navBack" aria-label="Tillbaka">${IC.back}</button>` : ''}<h1 class="sp">Förvaring</h1><div class="row">${S.places.length && (!cloud() || CANLAYOUT) ? `<button class="ib" data-a="editToggle" aria-label="${UI.edit ? 'Avsluta redigering' : 'Redigera förvaringen'}">${UI.edit ? IC.check : IC.edit}</button>` : ''}<button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div></div>`;
   if (!S.places.length) {
     return h + `<div class="empty">${IC.barrel}<h2>Bygg din första förvaringsplats</h2><p class="mut">Skapa till exempel "Källaren" och lägg in dina vinställ, så att appen ser ut som det gör när du kliver in.</p><div class="list" style="max-width:320px;margin:20px auto 0"><button class="btn pri full" data-a="newPlace">Skapa förvaringsplats ${IC.plus}</button><button class="btn full" data-a="sample">Prova med exempeldata</button></div></div>`;
   }
@@ -1170,6 +1170,21 @@ function remapIds(d) {
   return out;
 }
 
+/* ---------- tillbaka (knapp och telefonens bakåt) ---------- */
+let navPushed = 0, navIgnore = 0;
+function navPush() { try { history.pushState({wv: 1}, ''); navPushed++; } catch (e) {} }
+function navReset() { if (navPushed > 0) { navIgnore++; const n = navPushed; navPushed = 0; history.go(-n); } }
+function navBack() {
+  if (UI.section) { UI.section = null; UI.sel = null; }
+  else if (UI.wall) UI.wall = null;
+  render(); window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', () => {
+  if (navIgnore) { navIgnore--; return; }
+  navPushed = Math.max(0, navPushed - 1);
+  if (UI.ov) { UI.ov = null; renderOv(); return; }
+  if (UI.tab === 'forv' && (UI.section || UI.wall)) navBack();
+});
 /* ---------- handlingar ---------- */
 function newPlace() { UI.ov = {k:'text', title:'Namn på förvaringsplatsen', ph:'Källaren', ok:'Skapa', fn: v => { const p = {id: uid(), name: v, sections: []}; S.places.push(p); UI.place = p.id; UI.section = null; UI.edit = true; }}; renderOv(); }
 function moveBottle(bid, loc) {
@@ -1321,7 +1336,7 @@ function act(a, id, v, t, e) {
       break; }
     case 'admReset': { const p = ADM.profiles.find(x => x.id === id); const pw = genPw(); confirmDlg(`Nytt startlösenord för ${p.display_name || p.username}?`, `Det gamla lösenordet slutar fungera. Det nya blir ${pw}.`, 'Byt lösenord', () => { adminCall({action: 'reset', user_id: id, password: pw}).then(() => { ADM.msg = `Nytt startlösenord för ${p.username}: ${pw}`; ADM.copy = `WineVault\nAnvändarnamn: ${p.username}\nNytt startlösenord: ${pw}`; loadAdmin(); }, err => { ADM.msg = 'Kunde inte byta lösenord: ' + err.message; ADM.copy = null; renderOv(); }); }); break; }
     case 'admCopy': navigator.clipboard && navigator.clipboard.writeText(ADM.copy || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
-    case 'tab': if (v === 'forv' && UI.tab === 'forv' && !UI.wine && !UI.settings) { UI.section = null; UI.wall = null; UI.flash = []; }
+    case 'tab': if (v === 'forv' && UI.tab === 'forv' && !UI.wine && !UI.settings) { navReset(); UI.section = null; UI.wall = null; UI.flash = []; }
                 UI.tab = v; UI.ov = null; UI.wine = null; UI.settings = false; if (v !== 'forv') { UI.sel = null; UI.placing = null; } if (v === 'add' && !UI.add) UI.add = null; render(); window.scrollTo(0, 0); break;
     case 'settings': UI.settings = true; renderOv(); break;
     case 'closeSettings': UI.settings = false; render(); break;
@@ -1330,7 +1345,7 @@ function act(a, id, v, t, e) {
     case 'textOk': { const val = ($('#tin').value || '').trim(); if (!val && !o.allowEmpty) { $('#terr').textContent = 'Skriv ett namn först.'; return; } const fn = o.fn; UI.ov = null; fn(val); save(); render(); break; }
     case 'newPlace': newPlace(); break;
     case 'sample': sample(); UI.settings = false; UI.tab = 'forv'; render(); toast('Exempeldata tillagd. Den heter "Källaren (exempel)".'); break;
-    case 'place': UI.place = id; UI.section = null; UI.wall = null; render(); break;
+    case 'place': navReset(); UI.place = id; UI.section = null; UI.wall = null; render(); break;
     case 'renamePlace': { const p = curPlace(); UI.ov = {k:'text', title:'Byt namn', val:p.name, fn: x => { p.name = x; }}; renderOv(); break; }
     case 'deletePlace': { const p = curPlace(); const n = p.sections.reduce((a2, s) => a2 + s.racks.reduce((b2, r) => b2 + bottlesIn(r.id).length, 0), 0); confirmDlg(`Ta bort ${p.name}?`, n ? `${n} flaskor hamnar bland oplacerade.` : 'Platsen är tom.', 'Ta bort', () => { p.sections.forEach(s => s.racks.forEach(r => bottlesIn(r.id).forEach(b => b.loc = null))); S.places = S.places.filter(x => x !== p); UI.place = null; }, true); break; }
     case 'editToggle': {
@@ -1340,11 +1355,12 @@ function act(a, id, v, t, e) {
       }
       UI.edit = !UI.edit; UI.sel = null; UI.placing = null; render(); break; }
     case 'newSection': { const p = curPlace(); const wl = WALLS[v] ? v : (UI.wall || 'right'); UI.ov = {k:'text', title:`Ny sektion – ${WALLS[wl]}`, ph:'Sektion ' + (p.sections.length + 1), val:'Sektion ' + (p.sections.length + 1), fn: x => { const s = {id: uid(), name: x, wall: wl, racks: []}; p.sections.push(s); UI.section = s.id; }}; renderOv(); break; }
-    case 'openWall': UI.wall = v; UI.section = null; render(); window.scrollTo(0, 0); break;
-    case 'crumbRoom': UI.wall = null; UI.section = null; render(); window.scrollTo(0, 0); break;
+    case 'openWall': if (!UI.wall || UI.section) navPush(); UI.wall = v; UI.section = null; render(); window.scrollTo(0, 0); break;
+    case 'navBack': if (navPushed > 0) history.back(); else navBack(); break;
+    case 'crumbRoom': navReset(); UI.wall = null; UI.section = null; render(); window.scrollTo(0, 0); break;
     case 'setWall': { const p = curPlace(), s = p.sections.find(x => x.id === UI.section); s.wall = v; p.sections = p.sections.filter(x => x !== s); p.sections.push(s); save(); render(); break; }
     case 'secMove': { const p = curPlace(), s = p.sections.find(x => x.id === UI.section); const ws = wallSecs(p, wallOf(s)); const i = ws.indexOf(s), o = ws[i + +v]; if (!o) return; const a1 = p.sections.indexOf(s), a2 = p.sections.indexOf(o); [p.sections[a1], p.sections[a2]] = [p.sections[a2], p.sections[a1]]; save(); render(); break; }
-    case 'openSection': UI.section = id; render(); window.scrollTo(0, 0); break;
+    case 'openSection': if (!UI.section) navPush(); UI.section = id; render(); window.scrollTo(0, 0); break;
     case 'closeSection': UI.section = null; render(); break;
     case 'renameSection': { const s = curPlace().sections.find(x => x.id === UI.section); UI.ov = {k:'text', title:'Byt namn på sektionen', val:s.name, fn: x => { s.name = x; }}; renderOv(); break; }
     case 'deleteSection': { const p = curPlace(), s = p.sections.find(x => x.id === UI.section); const n = s.racks.reduce((b2, r) => b2 + bottlesIn(r.id).length, 0); confirmDlg(`Ta bort ${s.name}?`, n ? `${n} flaskor hamnar bland oplacerade.` : 'Sektionen är tom.', 'Ta bort', () => { s.racks.forEach(r => bottlesIn(r.id).forEach(b => b.loc = null)); p.sections = p.sections.filter(x => x !== s); UI.section = null; }, true); break; }
