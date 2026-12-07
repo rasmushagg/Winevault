@@ -220,6 +220,31 @@ Deno.serve(async (req) => {
       const res = await sbSearch(q, 20);
       return json({ products: rank((res.products ?? []).filter(isWineish).map(normalize), q) });
     }
+    if (b.action === "stores") {
+      // Sök butik på ort eller namn.
+      const q = String(b.q ?? "").trim();
+      const r = await fetch(`https://api-extern.systembolaget.se/sb-api-ecommerce/v1/sitesearch/site?includePredictions=true&q=${encodeURIComponent(q)}`, { headers: { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
+      if (!r.ok) return json({ error: `Systembolaget svarade ${r.status}` }, 502);
+      const j = await r.json();
+      const list = (j.siteSearchResults ?? []).filter((x: any) => !x.isAgent).slice(0, 25).map((x: any) => ({ id: String(x.siteId), name: x.displayName || x.alias || x.city, city: x.city ?? "", address: x.streetAddress ?? "" }));
+      return json({ stores: list });
+    }
+    if (b.action === "stock") {
+      // Lagersaldo för ett vin i en butik. Vin utan produkt-id slås upp via artikelnumret.
+      const storeId = String(b.storeId ?? "").replace(/[^\w-]/g, "");
+      let productId = String(b.productId ?? "").replace(/\D/g, "");
+      if (!productId && b.artnr) {
+        const res = await sbSearch(String(b.artnr), 5);
+        const p = (res.products ?? []).find((x: any) => String(x.productNumber) === String(b.artnr)) ?? (res.products ?? [])[0];
+        if (p) productId = String(p.productId);
+      }
+      if (!storeId || !productId) return json({ known: false });
+      const r = await fetch(`https://api-extern.systembolaget.se/sb-api-ecommerce/v1/stockbalance/store/${storeId}/${productId}/`, { headers: { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
+      if (r.status === 404) return json({ known: true, productId, stock: 0, inAssortment: false });
+      if (!r.ok) return json({ error: `Systembolaget svarade ${r.status}` }, 502);
+      const j = await r.json();
+      return json({ known: true, productId, stock: Number(j.stock ?? 0), shelf: j.shelf ?? "", inAssortment: !!j.isInStoreAssortment });
+    }
     if (b.action === "remember") {
       // Användaren valde rätt vin för en streckkod: spara så att nästa skanning går direkt.
       const ean = String(b.ean ?? "").replace(/\D/g, "");

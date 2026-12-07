@@ -284,6 +284,15 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .tabs .tab svg{position:static;transform:none;width:26px;height:26px;color:currentColor}
 .tabs .tab.on{background:#1D2E24;border-color:var(--acc);color:#fff;box-shadow:none}
 .tabs .tab .badge{top:2px;right:16px}
+/* Lager i butik */
+.stk{margin-bottom:12px}.stk.on{border:1.5px solid var(--acc)}
+.stk b{font-size:15px}
+.stk-ic{width:38px;height:38px;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--mut)}
+.stk-ic.on{background:#1D2E24;color:var(--acc2)}.stk-ic svg{width:22px;height:22px}
+.stk-row{display:flex;gap:8px;margin-top:10px}.stk-row>div{flex:1;background:#211B1D;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.stk-row b{font-size:18px}
+.stag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.stag.on{background:#1D2E24;color:#9FDCB4}
+[data-mode="tag"]{margin-top:4px}
 /* Overlays */
 .scanbox{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:46vh;width:100%;margin:0 auto}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
@@ -371,6 +380,7 @@ const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti
 /* ---------- ikoner ---------- */
 const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
+  store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>`,
   shelf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 9h14M5 15h14"/></svg>`,
   bottleO: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5h3v4.2c0 .9 2.5 2.1 2.5 5.3V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20v-8c0-3.2 2.5-4.4 2.5-5.3z"/></svg>`,
   plusC: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
@@ -424,7 +434,7 @@ function defaults() {
   return {
     v: 1,
     profile: {name: ''},
-    settings: {moveMode:'drag', typeColors:{}, cellText:['name','origin','vintage'], defaultView:'labels', defaultSort:'drink', guessWindow:true, soonMonths:12, scanDirect:false, autoLight:false, sens:'medel', vibrate:true, remindRating:true, introSeen:false},
+    settings: {moveMode:'drag', typeColors:{}, cellText:['name','origin','vintage'], defaultView:'labels', defaultSort:'drink', guessWindow:true, soonMonths:12, scanDirect:false, autoLight:false, sens:'medel', vibrate:true, remindRating:true, introSeen:false, storeOn:false, store:null},
     places: [], wines: {}, bottles: [], history: [], buyAgain: []
   };
 }
@@ -760,6 +770,7 @@ function render() {
   renderOv();
   if (SB) updateSync();
   scanSync();
+  fillStock();
 }
 
 /* ---------- Förvaring ---------- */
@@ -960,6 +971,7 @@ function vWinePage(w) {
   <div class="row wrap" style="margin:14px 0"><button class="tag" style="min-height:32px;padding:4px 12px;background:${st.k === 'soon' || st.k === 'past' ? '#7a6330' : '#22392C'}" data-a="winEdit" data-id="${w.id}">${esc(st.t)} · Ändra ${IC.edit.replace('<svg', '<svg style="width:14px;display:inline;vertical-align:-2px"')}</button>${avg ? `<span class="tag">★ ${avg.toFixed(1).replace('.', ',')} snittbetyg</span>` : ''}${(w.cats || []).map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>
   <div class="row wrap" style="margin-bottom:16px">${bs.length ? `<button class="btn pri" data-a="goWine" data-id="${w.id}">Visa i förvaringen ${IC.pin}</button><button class="btn" data-a="drinkWine" data-id="${w.id}">Avnjuten ${IC.glass}</button>` : ''}<button class="btn" data-a="moreBottles" data-id="${w.id}">Fler flaskor ${IC.plus}</button></div>
   <div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Flaskor (${bs.length})</h3>${bs.length ? bs.map(b => `<button class="loc" style="display:flex" data-a="goBottle" data-id="${b.id}">${IC.pin}${esc(locText(b))}</button>`).join('') : '<div class="mut sm">Inga flaskor i förvaringen.</div>'}</div>
+  ${stockSlot(w, 'card')}
   ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3><div class="prof">${prof.map(([k, n]) => `<span class="mut">${n}</span><span class="pbar"><i style="width:${Math.round(+p[k] / 12 * 100)}%"></i></span><span>${+p[k]}</span>`).join('')}</div></div>` : ''}
   ${w.desc ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Beskrivning</h3><p style="margin:0" class="mut">${esc(w.desc)}</p></div>` : ''}
   <div class="card" style="margin-bottom:12px"><dl class="facts">${[['Producent', w.producer],['Land', w.country],['Region', w.region],['Druva', w.grape],['Passar till', (w.food || []).join(', ')],['Volym', w.volume ? w.volume + ' ml' : ''],['Alkohol', w.abv ? w.abv + ' %' : ''],['Pris', kr(w.price)],['Streckkod', w.ean],['Artikelnr', w.artnr],['Inlagd', w.added]].filter(x => x[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
@@ -1057,7 +1069,8 @@ function histList() {
     const m = h.date ? MONTHS[+h.date.slice(5, 7) - 1] + ' ' + h.date.slice(0, 4) : '';
     if (m !== last) { out += `<div class="mh">${m.charAt(0).toUpperCase() + m.slice(1)}</div>`; last = m; }
     const inBuy = S.buyAgain.includes(h.wineId);
-    out += `<div class="hist" style="margin-bottom:10px"><button class="pic" data-a="openHist" data-id="${h.id}" aria-label="Öppna">${picHtml(w)}</button><div class="sp"><button style="text-align:left;width:100%" data-a="openHist" data-id="${h.id}"><div class="row"><b class="sp">${esc(w.name)} ${esc(w.vintage || '')}</b><span>${kr(h.price)}</span></div><div class="sm">${ratingText(h)}${h.occasion ? ' · ' + esc(h.occasion) : ''}</div><div class="sm mut">${esc(h.date)}${h.food ? ' · till ' + esc(h.food) : ''}</div></button>${UI.hchip === 'buy' ? `<div class="sm acc">${bottlesOf(h.wineId).length ? 'Finns ' + bottlesOf(h.wineId).length + ' st i förvaringen' : 'Inga flaskor hemma'}</div>` : ''}<div style="margin-top:6px"><button class="btn${inBuy ? ' pri' : ''}" style="min-height:36px;padding:4px 12px;font-size:14px" data-a="buyToggle" data-id="${h.wineId}">${inBuy ? 'I Köp igen ✓' : 'Köp igen ↻'}</button></div></div></div>`;
+    const stk = UI.hchip === 'buy' && S.wines[h.wineId] ? stockSlot(S.wines[h.wineId], 'tag') : '';
+    out += `<div class="hist" style="margin-bottom:10px"><button class="pic" data-a="openHist" data-id="${h.id}" aria-label="Öppna">${picHtml(w)}</button><div class="sp"><button style="text-align:left;width:100%" data-a="openHist" data-id="${h.id}"><div class="row"><b class="sp">${esc(w.name)} ${esc(w.vintage || '')}</b><span>${kr(h.price)}</span></div><div class="sm">${ratingText(h)}${h.occasion ? ' · ' + esc(h.occasion) : ''}</div><div class="sm mut">${esc(h.date)}${h.food ? ' · till ' + esc(h.food) : ''}</div></button>${UI.hchip === 'buy' ? `<div class="sm acc">${bottlesOf(h.wineId).length ? 'Finns ' + bottlesOf(h.wineId).length + ' st i förvaringen' : 'Inga flaskor hemma'}</div>${stk}` : ''}<div style="margin-top:6px"><button class="btn${inBuy ? ' pri' : ''}" style="min-height:36px;padding:4px 12px;font-size:14px" data-a="buyToggle" data-id="${h.wineId}">${inBuy ? 'I Köp igen ✓' : 'Köp igen ↻'}</button></div></div></div>`;
   }
   return out;
 }
@@ -1077,11 +1090,13 @@ function renderOv() {
   ov.innerHTML = h;
   const inp = ov.querySelector('[autofocus]'); if (inp) inp.focus();
   if (typeof scanSync === 'function') scanSync();
+  if (typeof fillStock === 'function') fillStock();
 }
 function ovBody(o) {
   const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
   if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
   if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
+  if (o.k === 'storepick') return hd('Välj din butik') + `<div class="row"><input id="stq" class="sp" value="${esc(o.q || '')}" placeholder="Lidköping" enterkeyhint="search" autofocus><button class="btn pri" data-a="storeSearch">Sök ${IC.search}</button></div>${o.busy ? '<p class="mut">Söker …</p>' : ''}${o.err ? `<p class="sm" style="color:var(--danger)">${esc(o.err)}</p>` : ''}${o.list ? (o.list.length ? `<div class="list" style="margin-top:10px">${o.list.map((x, i) => `<button class="srow" style="width:100%;text-align:left" data-a="storeChoose" data-v="${i}"><span class="tx">${esc(x.name)}<small>${esc([x.address, x.city].filter(Boolean).join(', '))}</small></span>${S.settings.store && S.settings.store.id === x.id ? IC.check : ''}</button>`).join('')}</div>` : '<p class="mut">Inga butiker hittades.</p>') : '<p class="sm mut">Skriv ort eller butikens namn.</p>'}`;
   if (o.k === 'sbtest') return hd('Testa Systembolaget') + `<p class="sm mut" style="margin-top:0">Skriv en streckkod, ett namn eller ett artikelnummer. Visar vad funktionen systembolaget svarar.</p><input id="sbt" value="${esc(o.q || '')}" placeholder="7312040017017 eller Barolo"><div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="sbTestRun">Testa</button><button class="btn sp" data-a="sbTestRaw">Visa rådata</button></div><button class="btn full" style="margin-top:8px" data-a="sbProbe">Felsök streckkod</button><details style="margin-top:8px"><summary class="sm">Egna adresser att prova</summary><textarea id="sbpaths" rows="5" style="margin-top:6px;font-size:13px" placeholder="/sb-api-mobile/v1/...{ean}">${esc(o.paths || '')}</textarea><p class="sm mut" style="margin:4px 0 0">En per rad. {ean} byts mot streckkoden. Lämna tomt för standardlistan.</p></details>${o.out ? `<pre class="sbout">${esc(o.out)}</pre><button class="btn full" data-a="sbTestCopy">Kopiera svaret ${IC.copy}</button>` : ''}`;
   if (o.k === 'binfo') { const b = S.bottles.find(x => x.id === o.id), w = b && wineOf(b); if (!w) return hd('Flaska');
     const st = drinkStatus(w), t = TYPE[w.type] || {}, n = bottlesOf(w.id).length, flag = FLAGS[(w.country || '').trim()] || '';
@@ -1170,6 +1185,9 @@ function vSettings() {
   <label class="lbl" for="dsort">Standardsortering</label><select id="dsort">${Object.entries(SORTS).map(([k, n]) => `<option value="${k}"${s.defaultSort === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
   ${row('Uppskatta drickfönster', 'När du inte angett något själv', toggleHtml('guessWindow', '', s.guessWindow))}
   ${row('"Drick snart" gäller', 'Drickfönstret slutar inom', `<span class="step"><button data-a="soon" data-v="-3" aria-label="Färre månader">−</button><b>${s.soonMonths} mån</b><button data-a="soon" data-v="3" aria-label="Fler månader">+</button></span>`)}
+  ${SB ? `<div class="sgrp">Min butik</div>
+  ${row('Visa lager i butik', 'Lagersaldo och hylla i din Systembolagsbutik', toggleHtml('storeOn', '', s.storeOn))}
+  ${s.storeOn ? link('Min butik', 'storePick', s.store ? esc(s.store.name) : 'Välj butik') : ''}` : ''}
   <div class="sgrp">Lägg till och skanning</div>
   ${row('När du trycker Lägg till', '', toggleHtml('scanDirect', '', s.scanDirect, 'Visa val', 'Skanna direkt'))}
   ${row('Automatiskt ljus vid skanning', 'Tänder ficklampan när det är mörkt (Android)', toggleHtml('autoLight', '', s.autoLight))}
@@ -1331,6 +1349,7 @@ function vSbView(a) {
   <h1 class="serif" style="margin:4px 0;font-size:28px;line-height:1.15">${esc(w.name)}</h1>
   <div class="mut">${esc([w.producer, w.vintage].filter(Boolean).join(' · '))}</div>
   <div class="row wrap" style="margin:12px 0">${w.price ? `<span class="tag" style="font-size:15px">${esc(kr(w.price))}</span>` : ''}${st.k !== 'none' ? `<span class="tag">${esc(st.t)}</span>` : ''}${w.organic ? '<span class="tag">Ekologiskt</span>' : ''}</div>
+  ${stockSlot(w, 'card')}
   <div class="row" style="margin-bottom:14px"><button class="btn pri sp" data-a="formNext">Lägg till ${IC.plus}</button><button class="btn sp" data-a="sbEdit">Ändra ${IC.edit}</button></div>
   ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3><div class="prof">${prof.map(([k, n]) => `<span class="mut">${n}</span><span class="pbar"><i style="width:${Math.round(+p[k] / 12 * 100)}%"></i></span><span>${+p[k]}</span>`).join('')}</div></div>` : ''}
   ${(w.food || []).length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Passar till</h3><div class="chk">${w.food.map(f => `<span class="chip on" style="pointer-events:none">${esc(f)}</span>`).join('')}</div></div>` : ''}
@@ -1358,6 +1377,52 @@ function vScan(a) {
   const manual = st === 'cam' ? `<details class="card" style="margin-top:12px"${CAM.err ? ' open' : ''}><summary>Skriv in streckkoden</summary><div class="row" style="margin-top:10px"><input id="ean" class="sp" inputmode="numeric" autocomplete="off" placeholder="7312040017017" value="${esc(a.ean || '')}"><button class="btn pri" data-a="eanGo">Hämta</button></div></details>` : '';
   const tail = st === 'known' ? '' : `${st !== 'cam' && SB ? search : ''}<div class="row wrap" style="margin-top:12px">${st !== 'cam' || CAM.err ? `<button class="btn sp" data-a="rescan">Skanna igen ${IC.scan}</button>` : ''}<button class="btn sp" data-a="manualForm" >Fyll i själv ${IC.edit}</button></div>`;
   return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${tail}`;
+}
+
+/* ---------- lager i min butik ---------- */
+const STOCK = {};
+const stockOn = () => !!(SB && S.settings.storeOn && S.settings.store && S.settings.store.id);
+const sbLink = w => `https://www.systembolaget.se/sok/?textQuery=${encodeURIComponent(w.artnr || w.name || '')}`;
+function stockSlot(w, mode) {
+  if (!stockOn() || !w || !(w.sbId || w.artnr)) return '';
+  return `<div data-stock="${esc(w.id)}" data-mode="${mode}">${stockHtml(w, mode)}</div>`;
+}
+function stockHtml(w, mode) {
+  const st = S.settings.store, c = STOCK[w.id], d = c && c.data;
+  if (mode === 'tag') {
+    if (!d) return c && c.err ? '' : '<span class="stag">…</span>';
+    if (!d.known) return '';
+    return d.stock > 0 ? `<span class="stag on">${d.stock} st i ${esc(st.city || st.name)}</span>` : `<span class="stag">Slut i ${esc(st.city || st.name)}</span>`;
+  }
+  const icon = `<div class="stk-ic${d && d.stock > 0 ? ' on' : ''}">${IC.store}</div>`;
+  const head = (badge, sub) => `<div class="row" style="gap:10px">${icon}<div class="sp"><div class="sm mut">Din butik</div><b>${esc(st.name)}</b>${sub ? `<div class="sm mut">${sub}</div>` : ''}</div>${badge}</div>`;
+  let body;
+  if (!d) body = head('', c && c.err ? 'Kunde inte hämta lagret just nu.' : 'Hämtar lagret …');
+  else if (!d.known) body = head('', 'Systembolaget känner inte till det här vinet.');
+  else if (d.stock > 0) body = head('<span class="stag on">Finns</span>') + `<div class="stk-row"><div><span class="sm mut">I butiken</span><b>${d.stock} st</b></div>${d.shelf ? `<div><span class="sm mut">Hylla</span><b>${esc(d.shelf)}</b></div>` : ''}${w.price ? `<div><span class="sm mut">Pris</span><b>${esc(kr(w.price))}</b></div>` : ''}</div>`;
+  else body = head('<span class="stag">Slut</span>', d.inAssortment ? 'Slut i butiken just nu.' : 'Ingår inte i butikens sortiment.');
+  return `<div class="card stk${d && d.stock > 0 ? ' on' : ''}">${body}<div class="row" style="justify-content:flex-end;margin-top:8px"><a class="sm acc" href="${esc(sbLink(w))}" target="_blank" rel="noopener">Öppna hos Systembolaget ›</a></div></div>`;
+}
+function fillStock() {
+  if (!stockOn()) return;
+  const els = document.querySelectorAll('[data-stock]'), now = Date.now(), want = new Set();
+  els.forEach(el => want.add(el.dataset.stock));
+  want.forEach(id => {
+    const w = S.wines[id] || (UI.add && UI.add.w && UI.add.w.id === id ? UI.add.w : null); if (!w) return;
+    const c = STOCK[id];
+    if (c && (c.busy || now - c.t < 10 * 60000)) return;
+    STOCK[id] = {t: now, busy: true, data: c && c.data};
+    sbCall({action: 'stock', storeId: S.settings.store.id, productId: w.sbId || '', artnr: w.artnr || ''})
+      .then(r => { STOCK[id] = {t: Date.now(), data: r}; if (r && r.productId && S.wines[id] && !S.wines[id].sbId) { S.wines[id].sbId = r.productId; save(); } },
+            () => { STOCK[id] = {t: Date.now() - 9 * 60000, err: true}; })
+      .then(() => document.querySelectorAll(`[data-stock="${CSS.escape(id)}"]`).forEach(el => { el.innerHTML = stockHtml(w, el.dataset.mode); }));
+  });
+}
+async function storeSearch() {
+  const q = ($('#stq').value || '').trim(); const o = UI.ov; if (q.length < 2) { toast('Skriv minst två bokstäver.'); return; }
+  o.q = q; o.busy = true; o.err = ''; renderOv();
+  try { const r = await sbCall({action: 'stores', q}); o.list = (r && r.stores) || []; } catch (e) { o.err = isNetErr(e) ? 'Ingen uppkoppling.' : 'Sökningen misslyckades: ' + e.message; o.list = []; }
+  o.busy = false; if (UI.ov === o) renderOv();
 }
 
 /* ---------- inloggning och admin (etapp 2) ---------- */
@@ -1567,7 +1632,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { UI.q = t.value; renderWineList(); return; }
-  if (t.id === 'hq') { UI.hq = t.value; $('#hlist').innerHTML = histList(); return; }
+  if (t.id === 'hq') { UI.hq = t.value; $('#hlist').innerHTML = histList(); fillStock(); return; }
   if (t.dataset.f && UI.add && UI.add.w) { UI.add.w[t.dataset.f] = t.value; if (t.dataset.f === 'name') { const er = $('#nameErr'); if (er) er.textContent = ''; } return; }
   if (t.dataset.p && UI.add && UI.add.w) { UI.add.w.profile[t.dataset.p] = +t.value; const o = $('#pv-' + t.dataset.p); if (o) o.textContent = t.value; return; }
   if (t.dataset.d && UI.ov && UI.ov.d) { UI.ov.d[t.dataset.d] = t.value; return; }
@@ -1585,7 +1650,7 @@ document.addEventListener('change', e => {
     img.src = url;
   }
 });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'stq') { e.preventDefault(); act('storeSearch'); return; } if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
 document.addEventListener('submit', e => { if (e.target.id === 'wform') { e.preventDefault(); act('formNext'); } else if (e.target.id === 'loginf') { e.preventDefault(); doLogin(); } else if (e.target.id === 'pwf') { e.preventDefault(); doPw(); } });
 document.addEventListener('scroll', e => {
   if (e.target && e.target.id === 'slides') { const sl = e.target, i = Math.round(sl.scrollLeft / sl.clientWidth); document.querySelectorAll('#pips i').forEach((p, j) => p.classList.toggle('on', i === j)); const nb = $('#introNext'); if (nb) nb.textContent = i >= INTRO.length - 1 ? 'Kom igång ✓' : 'Gå vidare ›'; }
@@ -1731,6 +1796,9 @@ function act(a, id, v, t, e) {
         const f = UI.add && UI.add.from; UI.add = null; UI.wine = null; UI.tab = f && f.tab && f.tab !== 'add' ? f.tab : 'viner';
         setTimeout(() => toast(`${w.name} togs bort`, () => { S.wines[id] = keep.w; keep.bs.sort((x, y) => x.i - y.i).forEach(({b, i}) => S.bottles.splice(Math.min(i, S.bottles.length), 0, b)); keep.hs.sort((x, y) => x.i - y.i).forEach(({h, i}) => S.history.splice(Math.min(i, S.history.length), 0, h)); if (keep.buy) S.buyAgain.push(id); }), 0);
       }, true); break; }
+    case 'storePick': UI.settings = false; UI.ov = {k:'storepick', list:null}; renderOv(); break;
+    case 'storeSearch': storeSearch(); break;
+    case 'storeChoose': { const x = UI.ov.list[+v]; S.settings.store = {id: x.id, name: x.name, city: x.city}; S.settings.storeOn = true; for (const k in STOCK) delete STOCK[k]; save(); UI.ov = null; toast(`${x.name} är vald.`); render(); break; }
     case 'sbEdit': UI.add.step = 'form'; render(); window.scrollTo(0, 0); break;
     case 'sbAll': UI.add.showAll = true; render(); break;
     case 'sbPick': openSbForm(UI.add.products[+v]); break;
@@ -1774,6 +1842,7 @@ function act(a, id, v, t, e) {
       if (k === 'buy') { setBuy(id, !S.buyAgain.includes(id)); save(); renderOv(); break; }
       if (k === 'moveOn') { UI.moveSec = UI.moveSec === UI.section ? null : UI.section; UI.sel = null; render(); break; }
       if (k === 'admLayout') { const m = ADM.members.find(x => x.user_id === id); SB.from('memberships').update({can_layout: !m.can_layout}).eq('household_id', ADM.sel).eq('user_id', id).then(async () => { if (id === ME.id) await refreshMine(); loadAdmin(); }); break; }
+      if (k === 'storeOn') { s.storeOn = !s.storeOn; save(); if (s.storeOn && !s.store) { UI.ov = {k:'storepick', list:null}; } renderOv(); break; }
       if (k === 'showLoc') { UI.view = UI.view === 'list' ? 'labels' : 'list'; render(); break; }
       if (k === 'drunk') { UI.filt.drunk = !UI.filt.drunk; renderOv(); render(); break; }
       if (k === 'dbuy') { collectDrink(); o.d.buy = !o.d.buy; renderOv(); break; }
