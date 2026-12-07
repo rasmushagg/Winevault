@@ -221,13 +221,23 @@ Deno.serve(async (req) => {
       return json({ products: rank((res.products ?? []).filter(isWineish).map(normalize), q) });
     }
     if (b.action === "stores") {
-      // Sök butik på ort eller namn.
+      // Sök butik på ort, namn eller gatuadress. Hittar sökningen inget filtreras hela butikslistan.
       const q = String(b.q ?? "").trim();
-      const r = await fetch(`https://api-extern.systembolaget.se/sb-api-ecommerce/v1/sitesearch/site?includePredictions=true&q=${encodeURIComponent(q)}`, { headers: { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
-      if (!r.ok) return json({ error: `Systembolaget svarade ${r.status}` }, 502);
-      const j = await r.json();
-      const list = (j.siteSearchResults ?? []).filter((x: any) => !x.isAgent).slice(0, 25).map((x: any) => ({ id: String(x.siteId), name: x.displayName || x.alias || x.city, city: x.city ?? "", address: x.streetAddress ?? "" }));
-      return json({ stores: list });
+      const H = { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Accept": "application/json", "User-Agent": "Mozilla/5.0" };
+      const cap = (t: string) => String(t ?? "").toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase());
+      const map = (x: any) => ({ id: String(x.siteId), name: x.alias ? `${x.alias}, ${cap(x.city)}` : `${cap(x.city)}, ${x.streetAddress ?? x.displayName ?? ""}`.replace(/, $/, ""), city: cap(x.city), address: x.streetAddress ?? "" });
+      let list: any[] = [];
+      const r = await fetch(`https://api-extern.systembolaget.se/sb-api-ecommerce/v1/sitesearch/site?includePredictions=true&q=${encodeURIComponent(q)}`, { headers: H });
+      if (r.ok) { const j = await r.json(); list = (j.siteSearchResults ?? []).filter((x: any) => !x.isAgent); }
+      if (!list.length && q) {
+        const all = await fetch("https://api-extern.systembolaget.se/sb-api-ecommerce/v1/site/stores", { headers: H });
+        if (all.ok) {
+          const fold = (t: string) => String(t ?? "").toLowerCase();
+          const words = fold(q).split(/[\s,]+/).filter((w) => w.length > 1 && !/^\d{3}$/.test(w));
+          list = ((await all.json()) ?? []).filter((x: any) => !x.isAgent && words.every((w) => fold([x.alias, x.displayName, x.streetAddress, x.city, x.postalCode].join(" ")).includes(w)));
+        }
+      }
+      return json({ stores: list.slice(0, 25).map(map) });
     }
     if (b.action === "stock") {
       // Lagersaldo för ett vin i en butik. Vin utan produkt-id slås upp via artikelnumret.
