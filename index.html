@@ -331,6 +331,9 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .nfopt{display:flex;gap:14px;align-items:center;width:100%;background:var(--card2);border:0;border-radius:14px;padding:14px;margin-top:10px;text-align:left;color:var(--ink)}
 .ocrbox{background:var(--card2);border-radius:14px;padding:14px;margin-top:12px}
 .ocrbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:10px}.ocrbar i{display:block;height:100%;width:0;background:#E8B4A0;transition:width .3s}
+.ocrcrop{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;overflow:hidden;background:#000}.ocrcrop img{display:block;width:100%;height:auto;pointer-events:none}
+.ocrsel{position:absolute;border:2px solid #FFE9A8;box-shadow:0 0 0 2000px rgba(0,0,0,.55);border-radius:6px}
+.ocrchips .chip.on{background:#E8B4A0;color:#2a1a14;border-color:#E8B4A0}
 .ocrchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ocrchips .chip{white-space:normal;text-align:left;min-height:32px;font-size:13px}
 .nfopt svg{width:24px;height:24px;color:#E8B4A0;flex:none}.nfopt b{display:block;font-weight:600}.nfopt span{font-size:13px;color:var(--mut)}
 .sbhit{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
@@ -1462,44 +1465,85 @@ function ocrWorker() {
     .then(w => { OCR.worker = w; OCR.loading = null; return w; }, e => { OCR.loading = null; throw e; });
   return OCR.loading;
 }
-function ocrPrep(file) {
+// 1) Öppna fotot och visa det så att man kan dra en ram runt namnet.
+function ocrOpen(file) {
   return new Promise((ok, no) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      const cx = c.getContext('2d'); cx.filter = 'grayscale(1) contrast(1.35)'; cx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c); };
+    img.onload = () => { const max = 2600, k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c); };
     img.onerror = () => { URL.revokeObjectURL(url); no(new Error('Bilden gick inte att öppna.')); };
     img.src = url;
   });
 }
-const OCR_NOISE = /\b(appellation|contr[oô]l[ée]+|prot[ée]g[ée]+|mis en bouteille|bouteille|produit de|product of|produce of|contains sulphites|contient des sulfites|sulfites|sulphites|alc\.?|vol\.?|\d+\s?(cl|ml|l)\b|\d+[,.]?\d*\s?%|denominazione|origine|controllata|garantita|imbottigliato|embotellado|abf[üu]llung|gutsabf|qualit[äa]tswein|vin de france|grand vin|wine of|www\.|\.com|\.fr)\b/i;
-function ocrPick(data) {
-  const lines = (data.lines || []).map(l => ({t: (l.text || '').replace(/[|_~=«»“”"<>{}\[\]\\]+/g, ' ').replace(/\s+/g, ' ').trim(), h: l.bbox.y1 - l.bbox.y0, y: l.bbox.y0, c: l.confidence}))
-    .filter(l => l.c >= 55 && /[A-Za-zÀ-ÿ]{2,}/.test(l.t) && (l.t.match(/[A-Za-zÀ-ÿ]/g) || []).length >= l.t.replace(/\s/g, '').length * 0.6);
-  const year = ((data.text || '').match(/\b(19[5-9]\d|20[0-4]\d)\b/) || [''])[0];
-  const good = lines.filter(l => !OCR_NOISE.test(l.t) && l.t.length <= 48);
-  const maxH = Math.max(0, ...good.map(l => l.h));
-  const big = good.filter(l => l.h >= maxH * 0.5).sort((a, b) => a.y - b.y).slice(0, 3);
-  const nice = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Du|Des|La|Le|Les|Di|Del|Della|Von|Und)\b/g, x => x.toLowerCase()).replace(/^./, x => x.toUpperCase()) : t;
-  const name = [...big.map(l => nice(l.t)), year].filter(Boolean).join(' ');
-  const rest = [...new Set(lines.filter(l => !big.includes(l)).map(l => nice(l.t)).filter(t => t.length >= 3 && t.length <= 40 && !OCR_NOISE.test(t)))].slice(0, 8);
-  return {name, lines: rest, year};
-}
 async function ocrRun(file) {
-  if (!UI.add) return; const ean = UI.add.ean;
-  UI.add.ocr = {state: 'run', msg: OCR.worker ? 'Förbereder bilden' : 'Hämtar textläsaren (bara första gången)'}; render();
+  if (!UI.add) return;
   try {
-    const [cv, w] = await Promise.all([ocrPrep(file), ocrWorker()]);
-    const msg = $('#ocrmsg'); if (msg) msg.textContent = 'Läser texten';
-    const r = await w.recognize(cv);
-    if (!UI.add || UI.add.ean !== ean) return;
-    const p = ocrPick(r.data);
-    if (!p.name) { UI.add.ocr = null; UI.add.vivAsk = true; render(); toast('Hittade ingen läsbar text. Fota rakt framifrån i bra ljus, eller skriv namnet själv.'); return; }
-    UI.add.ocr = {state: 'done', lines: p.lines}; UI.add.vivq = p.name; render();
+    OCR.src = await ocrOpen(file);
+    const prev = document.createElement('canvas'), k = Math.min(1, 900 / Math.max(OCR.src.width, OCR.src.height)); prev.width = Math.round(OCR.src.width * k); prev.height = Math.round(OCR.src.height * k);
+    prev.getContext('2d').drawImage(OCR.src, 0, 0, prev.width, prev.height);
+    UI.add.ocr = {state: 'crop', url: prev.toDataURL('image/jpeg', .8), sel: null}; render();
+    ocrWorker().catch(() => {});
+  } catch (e) { toast(e.message || 'Bilden gick inte att öppna.'); }
+}
+// 2) Bildbehandling: klipp ut ramen, förstora, gör svartvit (Otsu) och se till att texten blir svart på vitt.
+function ocrPrep(sel) {
+  const S0 = OCR.src, sx = Math.round(sel.x * S0.width), sy = Math.round(sel.y * S0.height), sw = Math.max(8, Math.round(sel.w * S0.width)), sh = Math.max(8, Math.round(sel.h * S0.height));
+  const k = Math.max(1, Math.min(4, 1800 / Math.max(sw, sh), 700 / sh)), W = Math.round(sw * k), H = Math.round(sh * k), pad = 24;
+  const c = document.createElement('canvas'); c.width = W + pad * 2; c.height = H + pad * 2; const cx = c.getContext('2d', {willReadFrequently: true});
+  cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(S0, sx, sy, sw, sh, pad, pad, W, H);
+  const id = cx.getImageData(pad, pad, W, H), d = id.data, n = W * H, g = new Uint8Array(n), hist = new Array(256).fill(0);
+  for (let i = 0; i < n; i++) { const v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; g[i] = v; hist[v]++; }
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let sB = 0, wB = 0, best = 0, thr = 128; for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, between = wB * wF * (mB - mF) * (mB - mF); if (between > best) { best = between; thr = t; } }
+  let dark = 0; for (let i = 0; i < n; i++) if (g[i] <= thr) dark++;
+  const inv = dark > n / 2; // texten är det som är minst av: gör den svart
+  for (let i = 0; i < n; i++) { const black = (g[i] <= thr) !== inv; const v = black ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  cx.putImageData(id, pad, pad);
+  // En gråskaleversion också: ibland läser den bättre än den svartvita.
+  const c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height; const x2 = c2.getContext('2d'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, c2.width, c2.height); x2.filter = `grayscale(1) contrast(1.6)${inv ? ' invert(1)' : ''}`; x2.drawImage(S0, sx, sy, sw, sh, pad, pad, W, H);
+  return [c, c2];
+}
+const OCR_NOISE = /\b(appellation|contr[oô]l[ée]+|prot[ée]g[ée]+|mis en bouteille|bouteille|produit de|product of|produce of|contains sulphites|contient des sulfites|sulfites|sulphites|alc\.?|vol\.?|\d+\s?(cl|ml|l)\b|\d+[,.]?\d*\s?%|denominazione|origine|controllata|garantita|imbottigliato|embotellado|abf[üu]llung|gutsabf|qualit[äa]tswein|vin de france|grand vin|wine of|www\.|\.com|\.fr)\b/i;
+const ocrNice = t => t === t.toUpperCase() && t.length > 1 ? t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/^(De|Du|Des|La|Le|Les|Di|Del|Della|Von|Und|Et)$/, x => x.toLowerCase()) : t;
+// 3) Läs på två sätt (spridd text och textblock) och på båda bildversionerna. Behåll det som ger flest säkra ord.
+async function ocrRead() {
+  const o = UI.add && UI.add.ocr; if (!o || !OCR.src) return; const ean = UI.add.ean, sel = o.sel || {x: 0, y: 0, w: 1, h: 1};
+  UI.add.ocr = {state: 'run', msg: OCR.worker ? 'Förbereder bilden' : 'Hämtar textläsaren (bara första gången)', sel, url: o.url}; render();
+  try {
+    const w = await ocrWorker(); const imgs = ocrPrep(sel); let bestR = null, bestS = -1, step = 0;
+    for (const [im, psm] of [[imgs[0], '11'], [imgs[0], '6'], [imgs[1], '11']]) {
+      step++; const msg = $('#ocrmsg'); if (msg) msg.textContent = `Läser texten (${step} av 3)`;
+      await w.setParameters({tessedit_pageseg_mode: psm});
+      const r = await w.recognize(im);
+      const ws = (r.data.words || []).filter(x => x.confidence >= 60 && /[A-Za-zÀ-ÿ]{2,}|\b(19|20)\d\d\b/.test(x.text));
+      const score = ws.reduce((a, x) => a + x.confidence * Math.min(8, x.text.length), 0);
+      if (score > bestS) { bestS = score; bestR = r; }
+      if (!UI.add || UI.add.ean !== ean) return;
+    }
+    await w.setParameters({tessedit_pageseg_mode: '3'});
+    const words = ocrWords(bestR.data);
+    if (!words.length) { UI.add.ocr = {state: 'crop', url: o.url, sel}; render(); toast('Hittade ingen läsbar text. Gör ramen mindre runt namnet, eller fota närmare och i bättre ljus.'); return; }
+    UI.add.ocr = {state: 'done', words, url: o.url, sel}; UI.add.vivq = ocrText(words); render();
   } catch (e) {
     if (!UI.add) return; UI.add.ocr = null; UI.add.vivAsk = true; render();
     toast((e && e.message ? e.message + ' ' : '') + 'Skriv namnet själv i stället.');
   }
 }
+const SMALLW = /^(de|du|des|la|le|les|di|del|von|et|da)$/i;
+function ocrWords(data) {
+  const out = []; const seen = new Set();
+  const ws = (data.words || []).map(x => ({t: (x.text || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&'.]+$/gu, ''), c: x.confidence, h: x.bbox.y1 - x.bbox.y0, y: x.bbox.y0, x: x.bbox.x0}))
+    .filter(x => x.t.length >= 2 && x.c >= 45 && (x.t.match(/\p{L}/gu) || []).length >= x.t.length * 0.6 || /^(19|20)\d\d$/.test(x.t));
+  ws.sort((a, b) => Math.abs(a.y - b.y) < Math.max(a.h, b.h) * 0.6 ? a.x - b.x : a.y - b.y);
+  const maxH = Math.max(0, ...ws.filter(x => x.c >= 65).map(x => x.h));
+  for (const x of ws) { const t = ocrNice(x.t), key = t.toLowerCase() + '|' + Math.round(x.y / 20); if (seen.has(key)) continue; seen.add(key);
+    out.push({t, on: x.c >= 65 && x.h >= maxH * (SMALLW.test(x.t) ? 0.35 : 0.5) && !OCR_NOISE.test(x.t) && !/^(\d+|cl|ml|vol)$/i.test(x.t)}); }
+  // Småord (de, du, les …) tas bara med när orden runt omkring också är valda.
+  const SMALL = /^(de|du|des|la|le|les|di|del|della|von|und|et|en|au|aux|y|e|da|do|dos|das|of|the)$/i;
+  for (let i = 0; i < out.length; i++) if (out[i].on && SMALL.test(out[i].t) && !((out[i - 1] || {}).on && (out[i + 1] || {}).on && !SMALL.test(out[i + 1].t))) out[i].on = false;
+  return out.slice(0, 30);
+}
+const ocrText = ws => ws.filter(x => x.on).map(x => x.t).join(' ');
 async function vivinoUi() {
   const el = $('#vivq') || $('#sbq'); if ($('#vivq')) UI.add.vivq = $('#vivq').value; const q = ((el && el.value) || UI.add.q || (UI.add.off ? [UI.add.off.brand, UI.add.off.name].filter(Boolean).join(' ') : '')).trim();
   if (q.length < 2) { toast('Skriv vinets namn i sökrutan först.'); if (el) el.focus(); return; }
@@ -1549,7 +1593,8 @@ function vScan(a) {
   else if (st === 'viv') body = `<p class="mut" style="margin:4px 0 10px">Träffar hos <b>Vivino</b>${a.vtried && a.vtried.length ? ` (sökte på "${esc(a.vtried[a.vtried.length - 1])}")` : ''}. Välj rätt:</p><div class="list">${(a.vproducts || []).map((p, i) => `<button class="card sbhit" data-a="vivPick" data-v="${i}"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="" loading="lazy">` : bottleArt(typeColor(p.type))}</span><span class="sp" style="text-align:left"><span class="sm mut" style="display:block">${esc([TYPE[p.type] ? TYPE[p.type].s : '', p.country, p.region].filter(Boolean).join(' · '))}</span>${p.best ? '<span class="stag on" style="margin-bottom:4px">Bästa träff</span>' : ''}<b style="display:block">${esc(p.name)} ${esc(p.vintage || '')}</b><span class="sm mut" style="display:block">${esc(p.producer || '')}${p.rating ? ` · ★ ${(+p.rating).toFixed(1)}${p.ratings ? ` (${p.ratings} betyg)` : ''}` : ''}</span></span>›</button>`).join('')}</div><p class="sm mut">Källa: Vivino. Uppgifterna kan vara på engelska.</p>`;
   else if (st === 'vnohit') body = `<div class="card"><p class="mut" style="margin:0">Vivino hittade inte heller något för "${esc(a.q)}". Prova ett kortare namn, till exempel bara producenten, eller fyll i själv.</p></div>`;
   else if (st === 'none') { const offN = a.off ? [a.off.brand, a.off.name].filter(Boolean).join(' ') : ''; const land = gs1Country(a.ean); const oc = a.ocr || {};
-    const askRow = (oc.state === 'done' || (a.vivAsk && !offN)) ? `<div class="ocrbox">${oc.state === 'done' ? `<b>Läst från etiketten</b><p class="sm mut" style="margin:2px 0 8px">Rätta texten om något blev fel. Tryck på raderna under för att lägga till dem.</p>` : `<p class="sm mut" style="margin:0 0 8px">Skriv producent och namn från etiketten.</p>`}<div class="row"><textarea id="vivq" class="sp" rows="2" style="resize:none;min-height:0" placeholder="Producent och namn från etiketten" enterkeyhint="search">${esc(a.vivq || '')}</textarea></div>${oc.state === 'done' && oc.lines.length ? `<div class="ocrchips">${oc.lines.map((l, i) => `<button class="chip" data-a="ocrAdd" data-v="${i}">+ ${esc(l)}</button>`).join('')}</div>` : ''}<div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.globe}</button><button class="btn sp" data-a="ocrSb">Systembolaget</button></div></div>` : '';
+    const askRow = oc.state === 'crop' ? `<div class="ocrbox"><b>Dra en ram runt namnet</b><p class="sm mut" style="margin:2px 0 8px">Dra med fingret över producent och vinnamn. Ju mindre ram runt texten, desto bättre läser appen.</p><div class="ocrcrop" id="ocrcrop"><img src="${oc.url}" alt="Fotot av etiketten" draggable="false"><div class="ocrsel" id="ocrsel" style="${oc.sel ? `left:${oc.sel.x * 100}%;top:${oc.sel.y * 100}%;width:${oc.sel.w * 100}%;height:${oc.sel.h * 100}%` : 'display:none'}"></div></div><div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="ocrRead">Läs det markerade</button><button class="btn sp" data-a="ocrAll">Hela bilden</button></div></div>`
+      : (oc.state === 'done' || (a.vivAsk && !offN)) ? `<div class="ocrbox">${oc.state === 'done' ? `<b>Läst från etiketten</b><p class="sm mut" style="margin:2px 0 8px">Tryck på orden som hör till namnet. Du kan också skriva i rutan.</p><div class="ocrchips">${oc.words.map((x, i) => `<button class="chip${x.on ? ' on' : ''}" data-a="ocrWord" data-v="${i}">${esc(x.t)}</button>`).join('')}</div><div style="height:10px"></div>` : `<p class="sm mut" style="margin:0 0 8px">Skriv producent och namn från etiketten.</p>`}<div class="row"><textarea id="vivq" class="sp" rows="2" style="resize:none;min-height:0" placeholder="Producent och namn från etiketten" enterkeyhint="search">${esc(a.vivq || '')}</textarea></div><div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.globe}</button><button class="btn sp" data-a="ocrSb">Systembolaget</button></div>${oc.state === 'done' ? `<button class="btn ghost full" style="margin-top:6px" data-a="ocrRecrop">Ändra ramen</button>` : ''}</div>` : '';
     body = `<div class="card"><div style="font-size:18px;font-weight:600">Hitta vinet på annat sätt</div><p class="sm mut" style="margin:4px 0 2px">${offN ? `Streckkoden hör till "${esc(offN)}" enligt ${esc(a.off.src || 'Open Food Facts')}, men vinet finns inte hos Systembolaget.` : `${esc(a.ean)} finns inte hos Systembolaget.`}${land ? ` Streckkoden är registrerad i ${esc(land)}.` : ''}</p>
       ${oc.state === 'run' ? `<div class="ocrbox"><b>Läser etiketten …</b><p class="sm mut" id="ocrmsg" style="margin:2px 0 0">${esc(oc.msg || 'Förbereder bilden')}</p><div class="ocrbar"><i id="ocrp"></i></div></div>` : askRow}
       ${SB && oc.state !== 'done' ? `<button class="nfopt" data-a="${offN ? 'vivSearch' : 'vivAsk'}">${IC.globe}<span class="sp"><b>Sök hos Vivino</b><span>Bild, betyg och smakprofil${offN ? ` · söker på "${esc(offN)}"` : ''}</span></span></button>` : ''}
@@ -1567,7 +1612,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.5.8';
+const APP_VERSION = '3.5.9';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -1848,6 +1893,23 @@ document.addEventListener('input', e => {
   if (t.dataset.color) { S.settings.typeColors[t.dataset.color] = t.value; save(); render(); return; }
   if (t.id === 'tin') { const er = $('#terr'); if (er) er.textContent = ''; }
 });
+// Rita ramen på fotot med fingret. En ny dragning ritar en ny ram.
+let ocrDrag = null;
+document.addEventListener('pointerdown', e => {
+  const box = e.target.closest && e.target.closest('#ocrcrop'); if (!box || !UI.add || !UI.add.ocr || UI.add.ocr.state !== 'crop') return;
+  e.preventDefault(); const r = box.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+  ocrDrag = {r, px, py, s0: null, move: false}; try { box.setPointerCapture(e.pointerId); } catch (x) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!ocrDrag || !UI.add || !UI.add.ocr) return; const {r, px, py, s0, move} = ocrDrag;
+  const qx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), qy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); let s1;
+  if (move) { const w = s0.w, h = s0.h; s1 = {x: Math.max(0, Math.min(1 - w, s0.x + qx - px)), y: Math.max(0, Math.min(1 - h, s0.y + qy - py)), w, h}; }
+  else s1 = {x: Math.min(px, qx), y: Math.min(py, qy), w: Math.abs(qx - px), h: Math.abs(qy - py)};
+  if (!move && (s1.w < .03 || s1.h < .02)) return;
+  UI.add.ocr.sel = s1; const el = $('#ocrsel'); if (el) Object.assign(el.style, {display: 'block', left: s1.x * 100 + '%', top: s1.y * 100 + '%', width: s1.w * 100 + '%', height: s1.h * 100 + '%'});
+});
+document.addEventListener('pointerup', () => { ocrDrag = null; });
+document.addEventListener('pointercancel', () => { ocrDrag = null; });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'ocrfile' && t.files && t.files[0]) { ocrRun(t.files[0]); t.value = ''; return; }
@@ -2017,7 +2079,10 @@ function act(a, id, v, t, e) {
     case 'vivSearch': vivinoUi(); break;
     case 'vivAsk': if ((($('#sbq') || {}).value || '').trim().length >= 2) { vivinoUi(); break; } UI.add.vivAsk = true; render(); { const el = $('#vivq'); if (el) el.focus(); } break;
     case 'ocrPick': { const f = $('#ocrfile'); if (f) f.click(); ocrWorker().catch(() => {}); break; }
-    case 'ocrAdd': { const el = $('#vivq'), l = UI.add && UI.add.ocr && UI.add.ocr.lines[+v]; if (el && l) { el.value = (el.value.trim() + ' ' + l).trim(); UI.add.vivq = el.value; t.remove(); } break; }
+    case 'ocrRead': ocrRead(); break;
+    case 'ocrAll': if (UI.add && UI.add.ocr) { UI.add.ocr.sel = {x: 0, y: 0, w: 1, h: 1}; ocrRead(); } break;
+    case 'ocrRecrop': if (UI.add && UI.add.ocr && UI.add.ocr.url) { UI.add.ocr = {state: 'crop', url: UI.add.ocr.url, sel: UI.add.ocr.sel}; render(); } break;
+    case 'ocrWord': { const o = UI.add && UI.add.ocr, x = o && o.words[+v]; if (!x) break; x.on = !x.on; t.classList.toggle('on', x.on); const el = $('#vivq'); if (el) { el.value = ocrText(o.words); UI.add.vivq = el.value; } break; }
     case 'ocrSb': { const q = (($('#vivq') || {}).value || '').trim(); if (q.length < 2) { toast('Skriv vinets namn först.'); break; } UI.add.vivq = q; const el = $('#sbq'); if (el) { el.value = q; sbSearchUi(); } break; }
     case 'nfOk': if (UI.add) { UI.add.nf = 2; render(); } break;
     case 'vivPick': vivinoPick(+v); break;
