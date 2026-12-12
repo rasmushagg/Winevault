@@ -223,6 +223,8 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .hero img{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);object-fit:contain}
 .hero svg{height:70%;width:auto}
 .prof{display:grid;grid-template-columns:90px 1fr 26px;gap:8px 10px;align-items:center;font-size:14px}
+.tcks{display:flex;justify-content:space-around;text-align:center;gap:6px}.tck{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1}.tck svg{width:64px;height:64px}.tck b{font-size:17px}.tck span{font-size:13px;color:var(--mut)}
+.chip:has(.fico){display:inline-flex;align-items:center;gap:6px}.fico{width:17px;height:17px;flex:none;color:#6BBF8E;display:inline-block}.chip.on .fico{color:#fff}
 .pbar{height:8px;border-radius:4px;background:#463B3E;overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc2)}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
 .facts dt{color:var(--mut)}.facts dd{margin:0}
@@ -470,6 +472,17 @@ const TYPES = [
   {k:'stark', n:'Starkvin', s:'Starkvin', c:'#B98A66'}
 ];
 const TYPE = Object.fromEntries(TYPES.map(t => [t.k, t]));
+// Ikoner för maträtter (Tabler Icons, MIT-licens; Skaldjur egen).
+const FOODICON = {'Nöt': '<path d="M13.62 8.382l1.966 -1.967a2 2 0 1 1 3.414 -1.415a2 2 0 1 1 -1.413 3.414l-1.82 1.821" /><path d="M5.904 18.596c2.733 2.734 5.9 4 7.07 2.829c1.172 -1.172 -.094 -4.338 -2.828 -7.071c-2.733 -2.734 -5.9 -4 -7.07 -2.829c-1.172 1.172 .094 4.338 2.828 7.071" /><path d="M7.5 16l1 1" /><path d="M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121" />', 'Lamm': '<path d="M15 3a3 3 0 0 1 3 3a3 3 0 1 1 -2.12 5.122l-4.758 4.758a3 3 0 1 1 -5.117 2.297l0 -.177l-.176 0a3 3 0 1 1 2.298 -5.115l4.758 -4.758a3 3 0 0 1 2.12 -5.122l-.005 -.005" />', 'Vilt': '<path d="M3 3c0 2 1 3 4 3c2 0 3 1 3 3" /><path d="M21 3c0 2 -1 3 -4 3c-2 0 -3 .333 -3 3" /><path d="M12 18c-1 0 -4 -3 -4 -6c0 -2 1.333 -3 4 -3s4 1 4 3c0 3 -3 6 -4 6" /><path d="M15.185 14.889l.095 -.18a4 4 0 1 1 -6.56 0" /><path d="M17 3c0 1.333 -.333 2.333 -1 3" /><path d="M7 3c0 1.333 .333 2.333 1 3" /><path d="M7 6c-2.667 .667 -4.333 1.667 -5 3" /><path d="M17 6c2.667 .667 4.333 1.667 5 3" /><path d="M8.5 10l-1.5 -1" /><path d="M15.5 10l1.5 -1" /><path d="M12 15h.01" />', 'Fläsk': '<path d="M15 11v.01" /><path d="M16 3l0 3.803a6.019 6.019 0 0 1 2.658 3.197h1.341a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-1.342a6.008 6.008 0 0 1 -1.658 2.473v2.027a1.5 1.5 0 0 1 -3 0v-.583a6.04 6.04 0 0 1 -1 .083h-4a6.04 6.04 0 0 1 -1 -.083v.583a1.5 1.5 0 0 1 -3 0v-2l0 -.027a6 6 0 0 1 4 -10.473h2.5l4.5 -3" />', 'Fågel': '<path d="M4 20l10 -10m0 -5v5h5m-9 -1v5h5m-9 -1v5h5m-5 -5l4 -4l4 -4" /><path d="M19 10c.638 -.636 1 -1.515 1 -2.486a3.515 3.515 0 0 0 -3.517 -3.514c-.97 0 -1.847 .367 -2.483 1m-3 13l4 -4l4 -4" />', 'Fisk': '<path d="M16.69 7.44a6.973 6.973 0 0 0 -1.69 4.56c0 1.747 .64 3.345 1.699 4.571" /><path d="M2 9.504c7.715 8.647 14.75 10.265 20 2.498c-5.25 -7.761 -12.285 -6.142 -20 2.504" /><path d="M18 11v.01" /><path d="M11.5 10.5c-.667 1 -.667 2 0 3" />', 'Ost': '<path d="M4.519 20.008l16.481 -.008v-3.5a2 2 0 1 1 0 -4v-3.5h-16.722" /><path d="M21 9l-9.385 -4.992c-2.512 .12 -4.758 1.42 -6.327 3.425c-1.423 1.82 -2.288 4.221 -2.288 6.854c0 2.117 .56 4.085 1.519 5.721" /><path d="M15 13v.01" /><path d="M8 13v.01" /><path d="M11 16v.01" />', 'Pasta': '<path d="M4 8h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1" />', 'Vegetariskt': '<path d="M4 11h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1" /><path d="M18.5 11c.351 -1.017 .426 -2.236 .5 -3.714v-1.286h-2.256c-2.83 0 -4.616 .804 -5.64 2.076" /><path d="M5.255 11.008a12.204 12.204 0 0 1 -.255 -2.008v-1h1.755c.98 0 1.801 .124 2.479 .35" /><path d="M8 8l1 -4l4 2.5" /><path d="M13 11v-.5a2.5 2.5 0 1 0 -5 0v.5" />', 'Dessert': '<path d="M12 21.5v-4.5" /><path d="M8 17h8v-10a4 4 0 1 0 -8 0v10" /><path d="M8 10.5l8 -3.5" /><path d="M8 14.5l8 -3.5" />', 'Aperitif': '<path d="M8 21h8" /><path d="M12 15v6" /><path d="M5 5a7 2 0 1 0 14 0a7 2 0 1 0 -14 0" /><path d="M5 5v.388c0 .432 .126 .853 .362 1.206l5 7.509c.633 .951 1.88 1.183 2.785 .517c.191 -.141 .358 -.316 .491 -.517l5 -7.509c.236 -.353 .362 -.774 .362 -1.206v-.388" />', 'Skaldjur': '<path d="M4.5 13a7.5 7.5 0 0 1 15 0l-3.5 5h-8z"/><path d="M12 5.5v12.5"/><path d="M8.2 7l1.8 11"/><path d="M15.8 7l-1.8 11"/><path d="M10 18v2h4v-2"/>'};
+const foodIco = f => FOODICON[f] ? `<svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FOODICON[f]}</svg>` : '';
+// Smakprofil som klockor (0–12), som hos Systembolaget. Siffran står under klockan.
+function tasteClock(v, label) {
+  v = Math.max(0, Math.min(12, +v || 0)); const a = v / 12 * 2 * Math.PI, x = (31 + 27 * Math.sin(a)).toFixed(2), y = (31 - 27 * Math.cos(a)).toFixed(2);
+  const fill = v >= 12 ? '<circle cx="31" cy="31" r="27" fill="#6BBF8E"/>' : v <= 0 ? '' : `<path d="M31 31 L31 4 A27 27 0 ${v > 6 ? 1 : 0} 1 ${x} ${y} Z" fill="#6BBF8E"/>`;
+  let ticks = ''; for (let i = 0; i < 12; i++) { const t = i / 12 * 2 * Math.PI; ticks += `<line x1="${(31 + 27 * Math.sin(t)).toFixed(1)}" y1="${(31 - 27 * Math.cos(t)).toFixed(1)}" x2="${(31 + 30 * Math.sin(t)).toFixed(1)}" y2="${(31 - 30 * Math.cos(t)).toFixed(1)}" stroke="#75645E" stroke-width="1.5"/>`; }
+  return `<div class="tck"><svg viewBox="0 0 62 62" role="img" aria-label="${label} ${v} av 12"><circle cx="31" cy="31" r="27" fill="#1B1618" stroke="#75645E" stroke-width="1.5"/>${fill}${ticks}</svg><b>${v}</b><span>${label}</span></div>`;
+}
+const tasteClocks = (prof, p) => `<div class="tcks">${prof.map(([k, n]) => tasteClock(p[k], n)).join('')}</div>`;
 const FOODS = ['Nöt','Lamm','Vilt','Fläsk','Fågel','Fisk','Skaldjur','Ost','Pasta','Vegetariskt','Dessert','Aperitif'];
 const OCC = ['Vardag','Middag','Fest','Present'];
 const CELLF = {name:'Namn', origin:'Ursprung', vintage:'Årgång', producer:'Producent', grape:'Druva'};
@@ -1023,7 +1036,7 @@ function vWinePage(w) {
   <div class="row wrap" style="margin-bottom:16px">${bs.length ? `<button class="btn pri" data-a="goWine" data-id="${w.id}">Visa i förvaringen ${IC.pin}</button><button class="btn" data-a="drinkWine" data-id="${w.id}">Avnjuten ${IC.glass}</button>` : ''}<button class="btn" data-a="moreBottles" data-id="${w.id}">Fler flaskor ${IC.plus}</button></div>
   <div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Flaskor (${bs.length})</h3>${bs.length ? bs.map(b => `<button class="loc" style="display:flex" data-a="goBottle" data-id="${b.id}">${IC.pin}${esc(locText(b))}</button>`).join('') : '<div class="mut sm">Inga flaskor i förvaringen.</div>'}</div>
   ${stockSlot(w, 'card')}
-  ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3><div class="prof">${prof.map(([k, n]) => `<span class="mut">${n}</span><span class="pbar"><i style="width:${Math.round(+p[k] / 12 * 100)}%"></i></span><span>${+p[k]}</span>`).join('')}</div></div>` : ''}
+  ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3>${tasteClocks(prof, p)}</div>` : ''}
   ${w.desc ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Beskrivning</h3><p style="margin:0" class="mut">${esc(w.desc)}</p></div>` : ''}
   <div class="card" style="margin-bottom:12px"><dl class="facts">${[['Producent', w.producer],['Land', w.country],['Region', w.region],['Druva', w.grape],['Passar till', (w.food || []).join(', ')],['Volym', w.volume ? w.volume + ' ml' : ''],['Alkohol', w.abv ? w.abv + ' %' : ''],['Pris', kr(w.price)],['Streckkod', w.ean],['Artikelnr', w.artnr],['Inlagd', w.added]].filter(x => x[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
   <div class="card row" style="margin-bottom:12px"><span class="sp">Köp igen</span>${toggleHtml('buy', w.id, inBuy)}</div>
@@ -1064,7 +1077,7 @@ function vForm(a) {
   <div class="row"><div class="sp">${f('volume', 'Volym (ml)', w.volume, 'inputmode="numeric"')}</div><div class="sp">${f('abv', 'Alkohol (%)', w.abv, 'inputmode="decimal"')}</div></div>
   <span class="lbl">Smakprofil (0–12, som hos Systembolaget)</span><div class="prof">${profKeys(w).map(([k, n]) => `<span>${n}</span><input type="range" min="0" max="12" step="1" data-p="${k}" value="${p[k] === '' || p[k] === undefined ? 0 : +p[k]}" aria-label="${n}" style="padding:0;border:0;background:none"><b id="pv-${k}">${p[k] === '' || p[k] === undefined ? '–' : +p[k]}</b>`).join('')}</div>
   <span class="lbl">Drickfönster (tomt = appen uppskattar)</span><div class="row"><input data-f="drinkFrom" inputmode="numeric" placeholder="Från år" value="${esc(w.drinkFrom)}" aria-label="Drickfönster från"><input data-f="drinkTo" inputmode="numeric" placeholder="Till år" value="${esc(w.drinkTo)}" aria-label="Drickfönster till"></div>
-  <span class="lbl">Passar till</span><div class="chk">${FOODS.map(x => `<button type="button" class="chip${(w.food || []).includes(x) ? ' on' : ''}" data-a="ffood" data-v="${x}">${x}</button>`).join('')}</div>
+  <span class="lbl">Passar till</span><div class="chk">${FOODS.map(x => `<button type="button" class="chip${(w.food || []).includes(x) ? ' on' : ''}" data-a="ffood" data-v="${x}">${foodIco(x)}${x}</button>`).join('')}</div>
   <label class="lbl" for="f-desc">Beskrivning</label><textarea id="f-desc" data-f="desc" rows="3" placeholder="Doft, smak, egna intryck">${esc(w.desc)}</textarea>
   <div class="row"><div class="sp">${f('artnr', 'Artikelnr', w.artnr, 'inputmode="numeric"')}</div><div class="sp">${f('ean', 'Streckkod', w.ean, 'inputmode="numeric"')}</div></div>
   <span class="lbl">Bild på etiketten</span><div class="row"><button type="button" class="btn" data-a="photoSheet">${IC.camera} ${getImg(w) || a.img ? 'Byt bild' : 'Lägg till bild'}</button><input id="photo" type="file" accept="image/*" capture="environment" style="display:none" aria-label="Ta bild med kameran"><input id="photo2" type="file" accept="image/*" style="display:none" aria-label="Välj befintlig bild">${a.img || getImg(w) || w.imgUrl ? `<img src="${esc(a.img || getImg(w) || w.imgUrl)}" alt="" style="height:56px;border-radius:6px">` : ''}</div>
@@ -1185,7 +1198,7 @@ function vFilter() {
   const ws = Object.values(S.wines);
   const opts = (vals) => [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
   const countries = opts(ws.map(w => w.country)), grapes = opts(ws.flatMap(w => (w.grape || '').split(/[,/&]| och /).map(x => x.trim())));
-  const grp = (k, title, list, label) => list.length ? `<span class="lbl">${title}</span><div class="chk">${list.map(v => `<button class="chip${UI.filt[k].includes(v) ? ' on' : ''}" data-a="filt" data-k="${k}" data-v="${esc(v)}">${esc(label ? label(v) : v)}</button>`).join('')}</div>` : '';
+  const grp = (k, title, list, label) => list.length ? `<span class="lbl">${title}</span><div class="chk">${list.map(v => `<button class="chip${UI.filt[k].includes(v) ? ' on' : ''}" data-a="filt" data-k="${k}" data-v="${esc(v)}">${k === 'food' ? foodIco(v) : ''}${esc(label ? label(v) : v)}</button>`).join('')}</div>` : '';
   const n = (() => { const keep = UI.filt; return filteredWines().length; })();
   return `<div class="shd"><h2 style="margin:0">Filtrera</h2><div class="row"><button class="btn ghost" data-a="clearFilt">Rensa alla</button><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div></div>` + grp('country', 'Land', countries) + grp('grape', 'Druva', grapes) + grp('food', 'Passar till', FOODS) + grp('place', 'Förvaringsplats', S.places.map(p => p.id), id => (S.places.find(p => p.id === id) || {}).name) + `<div class="srow" style="margin-top:10px"><span class="tx">Visa även avnjutna</span>${toggleHtml('drunk', '', UI.filt.drunk)}</div><button class="btn pri full" style="margin-top:14px" data-a="closeOv">Visa ${n} viner</button>`;
 }
@@ -1680,8 +1693,8 @@ function vSbView(a) {
   <div class="row wrap" style="margin:12px 0">${w.price ? `<span class="tag" style="font-size:15px">${esc(kr(w.price))}</span>` : ''}${st.k !== 'none' ? `<span class="tag">${esc(st.t)}</span>` : ''}${w.organic ? '<span class="tag">Ekologiskt</span>' : ''}</div>
   ${stockSlot(w, 'card')}
   <div class="row" style="margin-bottom:14px"><button class="btn pri sp" data-a="formNext">Lägg till ${IC.plus}</button><button class="btn sp" data-a="sbEdit">Ändra ${IC.edit}</button></div>
-  ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3><div class="prof">${prof.map(([k, n]) => `<span class="mut">${n}</span><span class="pbar"><i style="width:${Math.round(+p[k] / 12 * 100)}%"></i></span><span>${+p[k]}</span>`).join('')}</div></div>` : ''}
-  ${(w.food || []).length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Passar till</h3><div class="chk">${w.food.map(f => `<span class="chip on" style="pointer-events:none">${esc(f)}</span>`).join('')}</div></div>` : ''}
+  ${prof.length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">Smakprofil</h3>${tasteClocks(prof, p)}</div>` : ''}
+  ${(w.food || []).length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Passar till</h3><div class="chk">${w.food.map(f => `<span class="chip on" style="pointer-events:none">${foodIco(f)}${esc(f)}</span>`).join('')}</div></div>` : ''}
   ${w.desc ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Beskrivning</h3><p style="margin:0" class="mut">${esc(w.desc)}</p></div>` : ''}
   <div class="card" style="margin-bottom:12px"><dl class="facts">${facts.map(([x, y]) => `<dt>${x}</dt><dd>${esc(y)}</dd>`).join('')}</dl></div>
   <p class="sm mut" style="text-align:center">${w.src === 'vivino' ? `Uppgifterna kommer från Vivino${w.rating ? ` (betyg ${(+w.rating).toFixed(1)})` : ''} och kan vara på engelska. Kontrollera innan du sparar.${w.vivinoUrl ? ` <a class="acc" href="${esc(w.vivinoUrl)}" target="_blank" rel="noopener">Öppna hos Vivino ›</a>` : ''}` : w.src === 'egen' ? 'Uppgifterna fylldes i av någon i appen när flaskan skannades första gången. Kontrollera innan du sparar.' : 'Uppgifterna kommer från Systembolaget.'}</p>`;
@@ -1722,7 +1735,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.6.8';
+const APP_VERSION = '3.6.9';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
