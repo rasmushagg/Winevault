@@ -313,9 +313,9 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .scanframe i{position:relative;width:80%;height:34%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
 .scanframe i::after{content:'';position:absolute;left:8px;right:8px;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d;opacity:.85;animation:scanl 1.4s ease-in-out infinite alternate}
 @keyframes scanl{from{transform:translateY(-22px)}to{transform:translateY(22px)}}
-.torch{position:absolute;right:12px;bottom:12px;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.torch{position:absolute;right:12px;top:12px;min-width:56px;height:56px;padding:0 14px;gap:6px;border-radius:28px;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font:600 14px/1 inherit;border:1px solid rgba(255,255,255,.35)}
 .torch[hidden]{display:none}
-.torch svg{width:26px;height:26px}.torch.on{background:#fff;color:#222}
+.torch svg{width:24px;height:24px}.torch.on{background:#FFE9A8;color:#3a2a00;border-color:#FFE9A8;box-shadow:0 0 18px rgba(255,220,120,.7)}.torch.off-na{opacity:.55}
 .spin{width:36px;height:36px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc2);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .sbhero{height:300px;background:#2A2326}
@@ -400,7 +400,7 @@ const IC = {
   bottleO: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5h3v4.2c0 .9 2.5 2.1 2.5 5.3V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20v-8c0-3.2 2.5-4.4 2.5-5.3z"/></svg>`,
   plusC: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   move: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>`,
-  light: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l-1 6H9z"/><path d="M9 8l1 6v8h4v-8l1-6"/><path d="M12 15v2"/></svg>`,
+  light: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>`,
   gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   search: sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   x: sv('<path d="M18 6 6 18M6 6l12 12"/>'),
@@ -1254,7 +1254,7 @@ document.addEventListener('visibilitychange', () => scanSync());
 function attachCam() {
   const v = $('#cam'); if (!v || !CAM.stream) return;
   if (v.srcObject !== CAM.stream) { v.srcObject = CAM.stream; v.play().catch(() => {}); }
-  const tb = $('#torchBtn'); if (tb) { tb.hidden = !CAM.canTorch; tb.classList.toggle('on', CAM.torch); tb.setAttribute('aria-pressed', CAM.torch); }
+  const tb = $('#torchBtn'); if (tb) { tb.classList.toggle('on', CAM.torch); tb.classList.toggle('off-na', CAM.noTorch); tb.setAttribute('aria-pressed', CAM.torch); const t = tb.querySelector('span'); if (t) t.textContent = CAM.torch ? 'Släck' : 'Lampa'; }
 }
 async function startCam() {
   if (CAM.starting) return; CAM.starting = true; CAM.err = '';
@@ -1264,11 +1264,13 @@ async function startCam() {
     if (!scanActive()) { st.getTracks().forEach(t => t.stop()); CAM.starting = false; return; }
     CAM.stream = st; CAM.track = st.getVideoTracks()[0];
     try { const c = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {}; CAM.canTorch = !!c.torch; } catch (e) { CAM.canTorch = false; }
+    CAM.noTorch = false; CAM.manualOff = false;
     attachCam();
+    setTimeout(() => { try { if (CAM.track && !CAM.canTorch) { const c = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {}; CAM.canTorch = !!c.torch; } } catch (e) {} }, 700);
     if ('BarcodeDetector' in window) { try { CAM.det = new BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']}); } catch (e) { CAM.det = null; } }
     if (!CAM.det) await loadZx();
     CAM.timer = setInterval(scanTick, 220);
-    if (S.settings.autoLight && CAM.canTorch) CAM.lightT = setInterval(lightTick, 1200);
+    if (S.settings.autoLight) CAM.lightT = setInterval(lightTick, 1200);
   } catch (e) {
     CAM.err = e && e.name === 'NotAllowedError' ? 'Appen fick inte använda kameran. Tillåt kameran för sidan i webbläsarens inställningar, eller skriv in siffrorna nedan.' : 'Kameran gick inte att starta. Skriv in siffrorna under streckkoden nedan.';
     render();
@@ -1277,7 +1279,9 @@ async function startCam() {
 }
 function stopCam() {
   clearInterval(CAM.timer); clearInterval(CAM.lightT); CAM.timer = CAM.lightT = null;
-  if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  const tr = CAM.track, st = CAM.stream;
+  if (tr && CAM.torch) { try { tr.applyConstraints({advanced: [{torch: false}]}).catch(() => {}).finally(() => st.getTracks().forEach(t => t.stop())); } catch (e) { st.getTracks().forEach(t => t.stop()); } }
+  else if (st) st.getTracks().forEach(t => t.stop());
   CAM.stream = CAM.track = null; CAM.torch = false; CAM.busy = false;
 }
 function loadZx() {
@@ -1308,14 +1312,19 @@ async function scanTick() {
   CAM.busy = false;
 }
 function lightTick() {
-  const v = $('#cam'); if (!v || !v.videoWidth || CAM.torch) return;
+  const v = $('#cam'); if (!v || !v.videoWidth || CAM.torch || CAM.manualOff || !CAM.canTorch) return;
   const d = grabFrame(v, 64).getImageData(0, 0, frameCv.width, frameCv.height).data; let sum = 0;
   for (let i = 0; i < d.length; i += 4) sum += d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114;
   if (sum / (d.length / 4) < (SENS[S.settings.sens] || 55)) setTorch(true);
 }
-async function setTorch(on) {
-  if (!CAM.track || !CAM.canTorch) return;
-  try { await CAM.track.applyConstraints({advanced: [{torch: on}]}); CAM.torch = on; } catch (e) { CAM.canTorch = false; }
+async function setTorch(on, manual) {
+  if (!CAM.track) return;
+  if (manual && !on) CAM.manualOff = true;
+  try { await CAM.track.applyConstraints({advanced: [{torch: on}]}); CAM.torch = on; CAM.canTorch = true; }
+  catch (e) {
+    CAM.torch = false;
+    if (manual) { CAM.noTorch = true; toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Den här iPhone-versionen låter inte webbappar tända lampan. Lys på etiketten med något annat, eller skriv in siffrorna.' : 'Lampan gick inte att tända på den här telefonen.'); }
+  }
   attachCam();
 }
 async function sbCall(body) {
@@ -1404,7 +1413,7 @@ function vScan(a) {
   const list = (a.products || []).map((p, i) => `<button class="card sbhit" data-a="sbPick" data-v="${i}"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="" loading="lazy">` : bottleArt(typeColor(p.type))}</span><span class="sp" style="text-align:left"><span class="sm mut" style="display:block">${esc([TYPE[p.type] ? TYPE[p.type].s : '', p.style].filter(Boolean).join(' · '))}</span><b style="display:block">${esc(p.name)}</b><span class="sm mut" style="display:block">${esc([p.country, p.vintage, p.volume ? p.volume + ' ml' : '', p.price ? p.price + ' kr' : '', p.artnr ? 'nr ' + p.artnr : ''].filter(Boolean).join(' · '))}</span></span>›</button>`).join('');
   let body = '';
   if (st === 'cam' && CAM.err) body = `<p class="note" role="alert">${esc(CAM.err)}</p>`;
-  else if (st === 'cam') body = `<div class="scanbox"><video id="cam" playsinline muted autoplay></video><div class="scanframe" aria-hidden="true"><i></i></div><button id="torchBtn" class="torch" data-a="torch" aria-label="Ficklampa" aria-pressed="false" hidden>${IC.light}</button></div><p class="sm mut" style="text-align:center;margin:10px 0 0">Håll streckkoden inom ramen.</p>`;
+  else if (st === 'cam') body = `<div class="scanbox"><video id="cam" playsinline muted autoplay></video><div class="scanframe" aria-hidden="true"><i></i></div><button id="torchBtn" class="torch" data-a="torch" aria-label="Lampa" aria-pressed="false">${IC.light}<span>Lampa</span></button></div><p class="sm mut" style="text-align:center;margin:10px 0 0">Håll streckkoden inom ramen.</p>`;
   else if (st === 'looking' || st === 'searching') body = `<div class="card" style="text-align:center;padding:28px"><div class="spin" aria-hidden="true"></div><p style="margin:12px 0 0">${st === 'looking' ? (a.lookName ? `Hämtar ${esc(a.lookName)} …` : `Hämtar ${esc(a.ean)} från Systembolaget …`) : 'Söker …'}</p></div>`;
   else if (st === 'known') body = `<div class="card"><div class="sm mut">Finns redan i din förvaring · ${esc(a.ean)}</div><div class="wn">${esc(known.name)} ${esc(known.vintage || '')}</div>${drunk ? `<div class="sm acc">Avnjuten ${esc(drunk.date)} ${ratingText(drunk)}</div>` : ''}<div class="row wrap" style="margin-top:10px"><button class="btn pri" data-a="moreBottles" data-id="${known.id}">Lägg till fler flaskor ${IC.plus}</button><button class="btn" data-a="openWine" data-id="${known.id}">Visa vin</button></div></div><button class="btn full" style="margin-top:10px" data-a="rescan">Skanna en annan ${IC.scan}</button>`;
   else if (st === 'list' && a.products[0] && a.products[0].best && !a.showAll) { const p = a.products[0];
@@ -1422,7 +1431,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.5.3';
+const APP_VERSION = '3.5.5';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -1875,7 +1884,7 @@ function act(a, id, v, t, e) {
     case 'sbPick': openSbForm(UI.add.products[+v]); break;
     case 'rescan': UI.add = {step:'scan', ean:''}; CAM.err = ''; render(); break;
     case 'manualForm': { const w = blankWine(); w.ean = UI.add.ean || ''; UI.add = {step:'form', w, qty:1}; render(); window.scrollTo(0, 0); break; }
-    case 'torch': setTorch(!CAM.torch); break;
+    case 'torch': setTorch(!CAM.torch, true); break;
     case 'sbTestCopy': navigator.clipboard && navigator.clipboard.writeText(UI.ov.out || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
     case 'sbTest': UI.settings = false; UI.ov = {k:'sbtest', out:''}; renderOv(); break;
     case 'sbTestRun': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall(/^\d{8,14}$/.test(q) ? {action:'ean', ean:q} : {action:'search', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
