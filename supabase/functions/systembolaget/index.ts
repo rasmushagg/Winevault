@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.5.3";
+const FN_VERSION = "3.5.4";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -185,14 +185,14 @@ function vivinoNorm(v: any, taste?: any) {
   const sweetWhite = ["vitt", "rose", "mouss", "sott"].includes(VTYPE[w.type_id] ?? "");
   return {
     src: "vivino", vivinoWineId: String(w.id ?? ""), vivinoVintageId: String(v.id ?? ""),
-    artnr: "", sbId: "", name: w.name ?? v.name ?? "", producer: w.winery?.name ?? "", vintage: v.year && v.year !== "N.V." ? String(v.year) : "",
+    artnr: "", sbId: "", name: (w.winery?.name && w.name && !String(w.name).toLowerCase().includes(String(w.winery.name).toLowerCase()) ? `${w.winery.name} ${w.name}` : (w.name ?? v.name ?? "")), producer: w.winery?.name ?? "", vintage: v.year && v.year !== "N.V." ? String(v.year) : "",
     type: VTYPE[w.type_id] ?? "rott", style: "", country: VCOUNTRY[country] ?? country, region: region.name ?? "", grape: grapes,
     volume: 750, abv: v.wine_facts?.alcohol ? String(v.wine_facts.alcohol) : "", price: "",
     profile: { body: to12(st.intensity), tannin: sweetWhite ? "" : to12(st.tannin), acid: to12(st.acidity), sweet: sweetWhite ? to12(st.sweetness) : "" },
     food: [...new Set(foods)], desc: flavor.length ? `Smaknoter enligt Vivino: ${flavor.join("; ")}.` : "",
     imgUrl: vimg(img), imgUrl2: "", organic: false,
     rating: v.statistics?.ratings_average ?? w.statistics?.ratings_average ?? null, ratings: v.statistics?.ratings_count ?? null,
-    vivinoUrl: w.seo_name ? `${VIV}/w/${w.id}` : "",
+    vivinoUrl: w.id ? `${VIV}/w/${w.id}${v.year ? `?year=${v.year}` : ""}` : "",
   };
 }
 // Städa en söktext: bort med årgång, volym, alkoholhalt och ord som inte hjälper sökningen.
@@ -238,6 +238,8 @@ async function vivinoSearch(q: string): Promise<{ list: any[]; debug: string }> 
   for (const m of html.matchAll(/<script[^>]*type="application\/(?:ld\+)?json"[^>]*>([\s\S]*?)<\/script>/g)) blobs.push(m[1]);
   for (const m of html.matchAll(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/g)) blobs.push(m[1]);
   for (const m of html.matchAll(/window\.__[A-Z_]+__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/g)) blobs.push(m[1]);
+  // 4) Vivinos nuvarande sida: JSON inbäddat i HTML-attribut (data-...="{&quot;...&quot;}").
+  for (const m of html.matchAll(/=\s*"([\[{][^"]*?&quot;[^"]*)"/g)) blobs.push(unesc(m[1]));
   const found: any[] = []; const seen = new Set<string>();
   const walk = (o: any, depth = 0) => {
     if (!o || typeof o !== "object" || depth > 14) return;
