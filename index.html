@@ -1481,46 +1481,47 @@ async function ocrRun(file) {
     OCR.src = await ocrOpen(file);
     const prev = document.createElement('canvas'), k = Math.min(1, 900 / Math.max(OCR.src.width, OCR.src.height)); prev.width = Math.round(OCR.src.width * k); prev.height = Math.round(OCR.src.height * k);
     prev.getContext('2d').drawImage(OCR.src, 0, 0, prev.width, prev.height);
-    UI.add.ocr = {state: 'crop', url: prev.toDataURL('image/jpeg', .8), sel: null}; render();
+    UI.add.ocr = {state: 'crop', url: prev.toDataURL('image/jpeg', .8), sel: null}; render(); ocrLoadWords();
     ocrWorker().catch(() => {});
   } catch (e) { toast(e.message || 'Bilden gick inte att öppna.'); }
 }
 // 2) Bildbehandling: klipp ut ramen och skala till en given bredd. Använd ljusaste färgkanalen (så att både vit
 // och röd text syns mot grå botten), jämför varje punkt med sitt närområde (klarar ojämnt ljus och mönstrad
 // etikett), gör texten svart på vitt och ta bort enstaka prickar.
-function ocrPrep(sel, W) {
+function ocrPrep(sel, W, pol) {
   const S0 = OCR.src, sx = Math.round(sel.x * S0.width), sy = Math.round(sel.y * S0.height), sw = Math.max(8, Math.round(sel.w * S0.width)), sh = Math.max(8, Math.round(sel.h * S0.height));
   const k = W / sw, w = W, h = Math.max(8, Math.round(sh * k)), pad = 20;
   const c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; const cx = c.getContext('2d', {willReadFrequently: true});
   cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(S0, sx, sy, sw, sh, pad, pad, w, h);
   const id = cx.getImageData(pad, pad, w, h), d = id.data, n = w * h, V = new Float32Array(n);
-  for (let i = 0; i < n; i++) V[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+  // Ljus text (vit, röd, guld på mörkt): ljusaste kanalen. Mörk text på ljus etikett: mörkaste kanalen (då syns även guldtext).
+  for (let i = 0; i < n; i++) V[i] = pol === 'dark' ? Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) : Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
   const I = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += V[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
   const r = Math.max(15, Math.round(Math.min(w, h) / 12)), B = new Uint8Array(n); let on = 0;
   for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1); for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
     const m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((y1 - y0) * (x1 - x0));
-    if (V[y * w + x] > m + 18) { B[y * w + x] = 1; on++; } } }
-  const inv = on > n / 2;
+    if (pol === 'dark' ? V[y * w + x] < m - 30 : V[y * w + x] > m + 18) { B[y * w + x] = 1; on++; } } }
+  const inv = false;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let cnt = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = Math.min(h - 1, Math.max(0, y + dy)), xx = Math.min(w - 1, Math.max(0, x + dx)); cnt += B[yy * w + xx]; }
     const text = (cnt >= 5) !== inv, p = (y * w + x) * 4, v = text ? 0 : 255; d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255; }
   cx.putImageData(id, pad, pad);
   return {c, k, pad};
 }
-const OCR_NOISE = /\b(appellation|contr[oô]l[ée]+|prot[ée]g[ée]+|mis en bouteille|bouteille|produit de|product of|produce of|contains sulphites|contient des sulfites|sulfites|sulphites|alc\.?|vol\.?|\d+\s?(cl|ml|l)\b|\d+[,.]?\d*\s?%|denominazione|origine|controllata|controuata|garantita|imbottigliato|embotellado|abf[üu]llung|gutsabf|qualit[äa]tswein|vin de france|grand vin|wine of|www\.|\.com|\.fr)\b/i;
+const OCR_NOISE = /\b(appellation|contr[oô]l[ée]+|prot[ée]g[ée]+|mis en bouteille|bouteille|produit de|product of|produce of|contains sulphites|contient des sulfites|sulfites|sulphites|alc\.?|vol\.?|\d+\s?(cl|ml|l)\b|\d+[,.]?\d*\s?%|denominazione|origine|controllata|controuata|garantita|imbottigliato|embotellado|abf[üu]llung|abf[üu]ller|wein aus|trocken|natural wine|gutsabf|qualit[äa]tswein|vin de france|grand vin|wine of|www\.|\.com|\.fr)\b/i;
 const ocrNice = t => t === t.toUpperCase() && t.length > 1 ? t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/^(De|Du|Des|La|Le|Les|Di|Del|Della|Von|Und|Et)$/, x => x.toLowerCase()) : t;
 // 3) Läs bilden i flera storlekar och på två sätt. Ett ord som hittas i flera läsningar är troligen rätt,
 // och delar av ord (ONE ur AMARONE) slås ihop med hela ordet.
-const OCR_RUNS = [[700, '11'], [700, '6'], [1000, '11'], [1000, '6'], [1400, '11']];
+const OCR_RUNS = [[700, '11', 'bright'], [1000, '11', 'bright'], [1000, '6', 'bright'], [700, '11', 'dark'], [1000, '11', 'dark'], [1000, '6', 'dark']];
 async function ocrRead() {
   const o = UI.add && UI.add.ocr; if (!o || !OCR.src) return; const ean = UI.add.ean, sel = o.sel || {x: 0, y: 0, w: 1, h: 1};
   UI.add.ocr = {state: 'run', msg: OCR.worker ? 'Förbereder bilden' : 'Hämtar textläsaren (bara första gången)', sel, url: o.url}; render();
   try {
     const w = await ocrWorker(); const found = []; let step = 0;
-    for (const [W, psm] of OCR_RUNS) {
+    for (const [W, psm, pol] of OCR_RUNS) {
       step++; const msg = $('#ocrmsg'); if (msg) msg.textContent = `Läser texten (${step} av ${OCR_RUNS.length})`;
       const bar = $('#ocrp'); if (bar) bar.style.width = Math.round(100 * (step - 1) / OCR_RUNS.length) + '%';
-      const {c, k, pad} = ocrPrep(sel, W);
+      const {c, k, pad} = ocrPrep(sel, W, pol);
       await w.setParameters({tessedit_pageseg_mode: psm});
       const r = await w.recognize(c);
       for (const x of r.data.words || []) found.push({t: x.text, c: x.confidence, x: (x.bbox.x0 - pad) / k, y: (x.bbox.y0 - pad) / k, h: (x.bbox.y1 - x.bbox.y0) / k, run: step});
@@ -1528,6 +1529,7 @@ async function ocrRead() {
     }
     await w.setParameters({tessedit_pageseg_mode: '3'});
     const words = ocrWords(found);
+    OCR.last = {ean, words: [...new Set(found.filter(x => x.c >= 50).map(x => (x.t || '').replace(/^[^\p{L}]+|[^\p{L}']+$/gu, '')).filter(t => t.length >= 4))]};
     if (!words.length) { UI.add.ocr = {state: 'crop', url: o.url, sel: o.sel}; render(); toast('Hittade ingen läsbar text. Fota rakt framifrån, närmare och i bättre ljus.'); return; }
     UI.add.ocr = {state: 'done', words, url: o.url, sel: o.sel}; UI.add.vivq = ocrText(words); render();
   } catch (e) {
@@ -1536,17 +1538,71 @@ async function ocrRead() {
   }
 }
 const SMALLW = /^(de|du|des|la|le|les|di|del|della|von|et|da|y)$/i;
+// Vanliga ord på vinetiketter: ett ord som läses nästan rätt (Veitliner) rättas till ordet i listan (Veltliner).
+const WINEWORDS = 'Grüner Veltliner Riesling Chardonnay Sauvignon Blanc Pinot Noir Grigio Gris Merlot Cabernet Franc Syrah Shiraz Grenache Garnacha Tempranillo Sangiovese Nebbiolo Barbera Primitivo Zinfandel Malbec Carmenère Viognier Gewürztraminer Chenin Sémillon Muscat Moscato Zweigelt Blaufränkisch Corvina Montepulciano Albariño Verdejo Mourvèdre Gamay Carignan Cinsault Pinotage Petit Verdot Marsanne Roussanne Vermentino Trebbiano Nero Avola Aglianico Dolcetto Lambrusco Touriga Nacional Furmint Silvaner Spätburgunder Weissburgunder Grauburgunder Amarone Valpolicella Ripasso Chianti Classico Riserva Reserva Crianza Brunello Montalcino Barolo Barbaresco Rioja Ribera Duero Priorat Bordeaux Bourgogne Chablis Champagne Sancerre Rhône Côtes Villages Châteauneuf Pape Beaujolais Médoc Pomerol Saint Émilion Pauillac Margaux Prosecco Cava Douro Porto Mosel Rheingau Pfalz Wachau Kamptal Kremstal Spätlese Auslese Kabinett Smaragd Federspiel Domaine Château Bodega Bodegas Tenuta Cantina Weingut Brut Extra Vieilles Vignes Cuvée Grand Cru Premier Superiore Toscana Puglia Sicilia Piemonte Veneto Langhe Alsace Languedoc Roussillon Provence Napa Valley Mendoza Stellenbosch Barossa Marlborough'.split(' ');
+const ocrBase = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// Ordlistan byggs av: de inbyggda orden, ordlista.js (druvor, områden, etikettord), hushållets egna viner
+// och orden som appen lärt sig i molnet. Rättelser du gjort själv (Gever → Geyer) används först.
+const ocrTokens = t => String(t || '').split(/[\s,/()·&+-]+/).map(x => x.replace(/^[^\p{L}]+|[^\p{L}']+$/gu, '')).filter(x => x.length >= 4);
+let OCRDICT = null, OCRDICT_KEY = '';
+function ocrDict() {
+  const key = Object.keys(S.wines).length + '|' + ((OCR.cloud || []).length) + '|' + (window.WV_WORDS ? 1 : 0);
+  if (OCRDICT && key === OCRDICT_KEY) return OCRDICT;
+  const m = new Map(); const add = w => { const b = ocrBase(w); if (b.length >= 4 && !m.has(b)) m.set(b, w); };
+  WINEWORDS.forEach(add); if (window.WV_WORDS) ocrTokens(window.WV_WORDS).forEach(add);
+  Object.values(S.wines).forEach(w => ocrTokens([w.producer, w.name, w.region, w.grape, w.style].join(' ')).forEach(add));
+  (OCR.cloud || []).forEach(add);
+  const byLen = new Map(); for (const [b, w] of m) { if (!byLen.has(b.length)) byLen.set(b.length, []); byLen.get(b.length).push([b, w]); }
+  OCRDICT = {m, byLen}; OCRDICT_KEY = key; return OCRDICT;
+}
+function ocrDist(a, b) { const m = Array.from({length: b.length + 1}, (_, j) => j); for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length]; }
+function ocrFix(t) {
+  const n = ocrBase(t); if (n.length < 4) return null;
+  const own = (S.settings.ocrFix || {})[n] || (OCR.cloudFix || {})[n]; if (own) return own;
+  const D = ocrDict(); if (D.m.has(n)) return D.m.get(n);
+  const lim = n.length >= 8 ? 2 : n.length >= 5 ? 1 : 0; if (!lim) return null;
+  let best = null, bd = 9, tie = false;
+  for (let L = n.length - lim; L <= n.length + lim; L++) for (const [k, w] of D.byLen.get(L) || []) {
+    const d = ocrDist(n, k); if (d < bd) { bd = d; best = w; tie = false; } else if (d === bd && best && ocrBase(w) !== ocrBase(best)) tie = true; }
+  return best && bd <= lim && !tie ? best : null; // bara när det finns ett enda tydligt nära ord
+}
+function ocrLoadWords() {
+  if (!window.WV_WORDS) { const sc = document.createElement('script'); sc.src = 'ordlista.js'; sc.onload = () => { OCRDICT = null; }; document.head.appendChild(sc); }
+  if (OCR.cloud || !SB) return;
+  try { const c = JSON.parse(localStorage.getItem('wv_ocrwords') || 'null'); if (c && Date.now() - c.t < 6 * 36e5) { OCR.cloud = c.w; OCR.cloudFix = c.f || {}; return; } } catch (e) {}
+  sbCall({action: 'ocrwords'}).then(r => { OCR.cloud = (r && r.words) || []; OCR.cloudFix = (r && r.fixes) || {}; OCRDICT = null; try { localStorage.setItem('wv_ocrwords', JSON.stringify({t: Date.now(), w: OCR.cloud, f: OCR.cloudFix})); } catch (e) {} }).catch(() => {});
+}
+// Lär av det sparade vinet: ord som lästes fel kopplas till rätt ord i vinets namn, producent, område och druva.
+function ocrLearn(w) {
+  const L = OCR.last; if (!L || !w || L.ean !== (w.ean || '') ) return {}; OCR.last = null;
+  const targets = [...new Set(ocrTokens([w.producer, w.name, w.region, w.grape, w.style].join(' ')))]; if (!targets.length) return {};
+  const fix = S.settings.ocrFix || (S.settings.ocrFix = {}); let n = 0; const fresh = {};
+  for (const raw of L.words) {
+    const b = ocrBase(raw); if (b.length < 4 || targets.some(t => ocrBase(t) === b)) continue;
+    let best = null, bd = 9; for (const t of targets) { const d = ocrDist(b, ocrBase(t)); if (d < bd) { bd = d; best = t; } }
+    if (best && bd <= Math.max(1, Math.floor(b.length * 0.34))) { fix[b] = best; fresh[b] = best; n++; }
+  }
+  const keys = Object.keys(fix); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete fix[k]);
+  if (n) save();
+  return fresh;
+}
+// Dela ord och rättelser med alla som använder appen (tabellen ocr_dict i Supabase).
+function ocrShare(w, fixes) {
+  if (!SB || !w) return; const words = [...new Set(ocrTokens([w.producer, w.name, w.region, w.grape, w.style].join(' ')))];
+  if (!words.length && !(fixes && Object.keys(fixes).length)) return;
+  sbCall({action: 'ocrlearn', words, fixes: fixes || {}}).then(() => { try { localStorage.removeItem('wv_ocrwords'); } catch (e) {} OCR.cloud = null; }).catch(() => {});
+}
 function ocrWords(found) {
   const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const ok = found.map(x => ({...x, t: (x.t || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&']+$/gu, '')})).filter(x => x.c >= 50 && ((x.t.match(/\p{L}/gu) || []).length >= Math.max(2, x.t.length * 0.7) || /^(19[5-9]\d|20[0-4]\d)$/.test(x.t)));
+  const ok = found.map(x => { const t = (x.t || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&']+$/gu, ''), f = ocrFix(t); return f ? {...x, t: f, c: Math.max(x.c, 75), dict: true} : {...x, t}; }).filter(x => x.c >= 50 && ((x.t.match(/\p{L}/gu) || []).length >= Math.max(2, x.t.length * 0.7) || /^(19[5-9]\d|20[0-4]\d)$/.test(x.t)));
   // Slå ihop samma ord från olika läsningar, och delar av ord med hela ordet på samma ställe.
   const groups = [];
   for (const x of ok.sort((a, b) => b.t.length - a.t.length)) {
     const n = norm(x.t); if (!n) continue;
     const near = (a, b) => { if (a.length < 4 || Math.abs(a.length - b.length) > 2) return false; const m = Array.from({length: b.length + 1}, (_, j) => j); for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length] <= (a.length >= 7 ? 2 : 1); };
     const g = groups.find(g => (g.n === n || (n.length >= 3 && g.n.includes(n)) || near(n, g.n)) && Math.abs(g.y - x.y) < Math.max(g.h, x.h) * 0.8);
-    if (g) { g.runs.add(x.run); if (g.n === n) g.c = Math.max(g.c, x.c); }
-    else groups.push({n, t: x.t, c: x.c, x: x.x, y: x.y, h: x.h, runs: new Set([x.run])});
+    if (g) { g.runs.add(x.run); if (g.n === n) g.c = Math.max(g.c, x.c); if (x.dict) g.dict = true; }
+    else groups.push({n, t: x.t, c: x.c, x: x.x, y: x.y, h: x.h, runs: new Set([x.run]), dict: !!x.dict});
   }
   const keep = groups.filter(g => (g.runs.size >= 2 || g.c >= 85) && (g.n.length >= 3 || SMALLW.test(g.t)));
   // Läsordning: dela in orden i rader efter mittpunkten (uppifrån och ner), sedan vänster till höger inom raden.
@@ -1556,7 +1612,8 @@ function ocrWords(found) {
     if (row && Math.abs(cy - row.cy) < Math.min(g.h, row.h) * 0.5) { row.items.push(g); } else rows.push({cy, h: g.h, items: [g]}); }
   keep.length = 0; rows.forEach(r => r.items.sort((a, b) => a.x - b.x).forEach(g => keep.push(g)));
   const maxH = Math.max(0, ...keep.filter(g => g.n.length >= 4).map(g => g.h));
-  const out = keep.map(g => ({t: ocrNice(g.t), on: !OCR_NOISE.test(g.t) && (g.h >= maxH * 0.3 || /^\d{4}$/.test(g.n)) && g.runs.size >= 2}));
+  const WNOISE = /^(wein|aus|austria|produced|indicazione|geografica|tipica|garantita|denominaci[oó]n|origen|calificada|denomina[cç][aã]o|origem|controlada|qualit[äa]tswein|pr[äa]dikatswein|prot[ée]g[ée]e|origine|cellars|winery|trocken|natural|wine|vin|vino|vinho|produit|product|produce|france|italia|italy|espana|españa|alc|vol|mis|bouteille|denominazione|origine|controllata|appellation|contr[oô]l[ée]e|imbottigliato|abf[üu]ller|embotellado|estate|bottled)$/i;
+  const out = keep.map(g => ({t: ocrNice(g.t), on: !OCR_NOISE.test(g.t) && !WNOISE.test(g.t) && !/sterreich|sterrike|ustria/i.test(g.t) && (g.h >= maxH * (g.dict ? 0.2 : 0.3) || /^\d{4}$/.test(g.n)) && (g.runs.size >= 2 || g.dict)}));
   const SMALL = /^(de|du|des|la|le|les|di|del|della|von|und|et|en|au|aux|y|e|da|do|dos|das|of|the)$/i;
   for (let i = 0; i < out.length; i++) if (out[i].on && SMALL.test(out[i].t) && !((out[i - 1] || {}).on && (out[i + 1] || {}).on && !SMALL.test(out[i + 1].t))) out[i].on = false;
   return out.slice(0, 30);
@@ -1630,7 +1687,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.6.1';
+const APP_VERSION = '3.6.4';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -2126,7 +2183,7 @@ function act(a, id, v, t, e) {
     case 'formNext': {
       const w = UI.add.w; w.name = (w.name || '').trim();
       if (!w.name) { const er = $('#nameErr'); if (er) er.textContent = 'Ange vinets namn.'; const n = $('#f-name'); if (n) n.focus(); return; }
-      if (UI.add.edit) { if (UI.add.img) { w.img = true; setImg(w.id, UI.add.img); } S.wines[w.id] = w; rememberEan(w); UI.add = null; UI.tab = UI.prevTab || 'viner'; UI.wine = w.id; save(); render(); toast('Vinet är uppdaterat.'); break; }
+      if (UI.add.edit) { if (UI.add.img) { w.img = true; setImg(w.id, UI.add.img); } S.wines[w.id] = w; rememberEan(w); ocrShare(w, ocrLearn(w)); UI.add = null; UI.tab = UI.prevTab || 'viner'; UI.wine = w.id; save(); render(); toast('Vinet är uppdaterat.'); break; }
       UI.add.sugg = suggestCats(w); UI.add.extra = UI.add.extra || []; if (!UI.add.catsTouched) w.cats = [...UI.add.sugg]; UI.add.step = 'cats'; render(); window.scrollTo(0, 0); break; }
     case 'backForm': if (UI.add.more) { addReturn(); break; } UI.add.step = UI.add.fromSb ? 'sbview' : 'form'; render(); break;
     case 'cat': { const c = UI.add.w.cats; const i = c.indexOf(v); if (i >= 0) c.splice(i, 1); else c.push(v); UI.add.catsTouched = true; render(); break; }
@@ -2136,7 +2193,7 @@ function act(a, id, v, t, e) {
       const a2 = UI.add, w = a2.w; w.added = w.added || today();
       if (a2.img) { w.img = true; setImg(w.id, a2.img); }
       S.wines[w.id] = w; const ids = [];
-      rememberEan(w);
+      rememberEan(w); ocrShare(w, ocrLearn(w));
       for (let i = 0; i < a2.qty; i++) { const b = {id: uid(), wineId: w.id, loc: null}; S.bottles.push(b); ids.push(b.id); }
       UI.add = null; save();
       if (v === 'place' && S.places.length) { UI.tab = 'forv'; UI.placing = {queue: ids}; UI.sel = ids[0]; UI.section = null; render(); toast(`${w.name} sparat. Välj en sektion med upplysta platser.`); }

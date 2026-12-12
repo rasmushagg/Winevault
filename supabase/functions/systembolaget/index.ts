@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.5.5";
+const FN_VERSION = "3.6.4";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -286,6 +286,36 @@ Deno.serve(async (req) => {
 
     const b = await req.json();
     if (b.action === "version") return json({ version: FN_VERSION });
+    // Ord för etikettläsningen: producenter, namn, områden och druvor från alla viner som appen känner till.
+    if (b.action === "ocrwords") {
+      const { data } = await db.from("wine_cache").select("data").order("fetched_at", { ascending: false }).limit(5000);
+      const words = new Set<string>();
+      for (const r of data ?? []) {
+        const d: any = r.data ?? {};
+        for (const t of [d.producer, d.name, d.region, d.grape, d.style].join(" ").split(/[\s,/()·&+-]+/)) {
+          const w = t.replace(/^[^\p{L}]+|[^\p{L}']+$/gu, "");
+          if (w.length >= 4 && w.length <= 30) words.add(w);
+        }
+      }
+      // Gemensam ordlista för alla användare (tabellen ocr_dict): ord och rättelser som någon lärt appen.
+      const fixes: Record<string, string> = {};
+      try {
+        const { data: od } = await db.from("ocr_dict").select("word, fix").order("updated_at", { ascending: false }).limit(20000);
+        for (const r of od ?? []) { if (r.fix) fixes[r.word] = r.fix; else words.add(r.word); }
+      } catch (_) { /* tabellen finns inte än */ }
+      return json({ words: [...words].slice(0, 25000), fixes });
+    }
+    if (b.action === "ocrlearn") {
+      const clean = (t: unknown) => String(t ?? "").normalize("NFC").replace(/^[^\p{L}]+|[^\p{L}']+$/gu, "").slice(0, 30);
+      const rows: any[] = []; const now = new Date().toISOString();
+      for (const w of (Array.isArray(b.words) ? b.words : []).slice(0, 60)) { const t = clean(w); if (t.length >= 4 && /^[\p{L}' ]+$/u.test(t)) rows.push({ word: t, fix: null, updated_at: now }); }
+      for (const [k, v] of Object.entries(b.fixes ?? {}).slice(0, 40)) { const raw = String(k).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 30), t = clean(v); if (raw.length >= 4 && t.length >= 4) rows.push({ word: raw, fix: t, updated_at: now }); }
+      if (!rows.length) return json({ ok: true, n: 0 });
+      const seen = new Set<string>(); const uniq = rows.filter((r) => !seen.has(r.word) && seen.add(r.word));
+      const { error } = await db.from("ocr_dict").upsert(uniq, { onConflict: "word" });
+      if (error) return json({ ok: false, error: error.message });
+      return json({ ok: true, n: uniq.length });
+    }
     if (b.action === "ean") {
       const ean = String(b.ean ?? "").replace(/\D/g, "");
       if (ean.length < 8) return json({ error: "Ogiltig streckkod." }, 400);

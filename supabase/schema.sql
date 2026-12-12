@@ -350,3 +350,13 @@ grant execute on all functions in schema public to service_role;
 -- Byt 'rasmus' mot ditt användarnamn:
 -- update public.profiles set is_app_admin = true, must_change_pw = false where username = 'rasmus';
 -- =========================================================
+
+-- Etapp 3.6: gemensam ordlista för etikettläsningen, delas mellan alla användare.
+-- Bara serverfunktionen läser och skriver (inga regler för appen direkt).
+create table if not exists public.ocr_dict (
+  word text primary key,
+  fix text,
+  updated_at timestamptz not null default now()
+);
+alter table public.ocr_dict enable row level security;
+grant all on public.ocr_dict to service_role;
