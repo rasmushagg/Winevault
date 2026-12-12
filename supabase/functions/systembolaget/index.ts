@@ -6,6 +6,8 @@
 //   {action:'search', q}        sök på namn eller artikelnummer
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+// Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
+const FN_VERSION = "3.5.3";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -276,6 +278,7 @@ Deno.serve(async (req) => {
     const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const b = await req.json();
+    if (b.action === "version") return json({ version: FN_VERSION });
     if (b.action === "ean") {
       const ean = String(b.ean ?? "").replace(/\D/g, "");
       if (ean.length < 8) return json({ error: "Ogiltig streckkod." }, 400);

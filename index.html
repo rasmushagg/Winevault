@@ -295,6 +295,8 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .plrow{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border-radius:12px;padding:12px;border:1.5px solid transparent;min-height:60px}
 .plrow.on{background:#1D2E24;border-color:var(--acc)}.plrow svg{width:22px;height:22px;flex:none}
 .plic{color:var(--mut);display:flex}.plrow.on .plic,.plrow.on>svg{color:var(--acc2)}
+/* Versioner */
+.verbox{display:flex;gap:8px;margin-top:18px}.verbox>div{flex:1;background:var(--card);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}.verbox b{font-size:17px}
 /* Lager i butik */
 .stk{margin-bottom:12px}.stk.on{border:1.5px solid var(--acc)}
 .stk b{font-size:15px}
@@ -1098,7 +1100,7 @@ function histList() {
 function renderOv() {
   const ov = $('#ov'); let h = '';
   if (!UI.auth && UI.wine && S.wines[UI.wine]) h += vWinePage(S.wines[UI.wine]);
-  if (!UI.auth && UI.settings) h += vSettings();
+  if (!UI.auth && UI.settings) { h += vSettings(); setTimeout(checkFnVersion, 0); }
   if (UI.admin && SB) h += vAdmin();
   const o = UI.ov;
   if (o) {
@@ -1224,7 +1226,8 @@ function vSettings() {
   ${link('Importera', 'importSheet')}
   ${link('Fyll med exempeldata', 'sample', 'Lägger till en exempelkällare')}
   <button class="srow" style="width:100%;text-align:left;color:var(--danger)" data-a="wipe"><span class="tx">Rensa all data</span>${IC.trash.replace('<svg', '<svg style="width:20px"')}</button>
-  <p class="sm mut" style="margin-top:20px">WineVault · ${SB ? 'etapp 2' : 'testversion, etapp 1'}. ${storeMode === 'moln' ? 'Din data sparas i WineVault-databasen och delas med ditt hushåll. Ändringar du gör utan uppkoppling sparas när du är online igen.' : storeMode === 'konto' ? 'Din data sparas i ditt Claude-konto och följer med till andra enheter där du är inloggad.' : 'Din data sparas bara i den här webbläsaren. Exportera regelbundet.'}</p>
+  ${SB ? `<div class="verbox"><div><span class="sm mut">Appen</span><b>${APP_VERSION}</b></div><div><span class="sm mut">Serverfunktionen</span><b id="fnver">${FN_VER || '…'}</b></div></div>` : ''}
+  <p class="sm mut" style="margin-top:20px">WineVault ${APP_VERSION} · ${SB ? 'etapp 3' : 'testversion'}. ${storeMode === 'moln' ? 'Din data sparas i WineVault-databasen och delas med ditt hushåll. Ändringar du gör utan uppkoppling sparas när du är online igen.' : storeMode === 'konto' ? 'Din data sparas i ditt Claude-konto och följer med till andra enheter där du är inloggad.' : 'Din data sparas bara i den här webbläsaren. Exportera regelbundet.'}</p>
   </div></div>`;
 }
 const INTRO = [
@@ -1418,6 +1421,13 @@ function vScan(a) {
   return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${outside}${tail}`;
 }
 
+/* ---------- versioner ---------- */
+const APP_VERSION = '3.5.3';
+let FN_VER = '';
+function checkFnVersion() {
+  if (!SB || FN_VER) return;
+  sbCall({action: 'version'}).then(r => { FN_VER = (r && r.version) || 'äldre än 3.5.3'; }, e => { FN_VER = e.missing ? 'saknas' : 'äldre än 3.5.3'; }).then(() => { const el = $('#fnver'); if (el) el.textContent = FN_VER; });
+}
 /* ---------- lager i min butik ---------- */
 const STOCK = {};
 const stockOn = () => !!(SB && S.settings.storeOn && S.settings.store && S.settings.store.id);
