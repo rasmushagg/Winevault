@@ -229,12 +229,40 @@ async function vivinoSmart(q: string): Promise<{ products: any[]; tried: string[
 async function vivinoSearch(q: string): Promise<{ list: any[]; debug: string }> {
   const r = await fetch(`${VIV}/search/wines?q=${encodeURIComponent(q)}`, { headers: { ...VUA, "Accept": "text/html" } });
   const html = await r.text();
-  const m = html.match(/data-preloaded-state="([^"]+)"/);
-  if (!m) return { list: [], debug: `status ${r.status}, inget preloaded-state (${html.length} tecken)` };
-  const txt = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-  let st: any; try { st = JSON.parse(txt); } catch (_) { return { list: [], debug: "kunde inte tolka JSON" }; }
-  const matches = st.search_results?.matches ?? st.searchResults?.matches ?? [];
-  return { list: matches.map((x: any) => x.vintage ?? x).filter((v: any) => v?.wine), debug: `status ${r.status}, ${matches.length} träffar` };
+  const unesc = (t: string) => t.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  // 1) Äldre sidor: data-preloaded-state. 2) Nyare: JSON i <script>-taggar (__NEXT_DATA__, application/json, ld+json).
+  const blobs: string[] = [];
+  const pre = html.match(/data-preloaded-state="([^"]+)"/); if (pre) blobs.push(unesc(pre[1]));
+  for (const m of html.matchAll(/<script[^>]*type="application\/(?:ld\+)?json"[^>]*>([\s\S]*?)<\/script>/g)) blobs.push(m[1]);
+  for (const m of html.matchAll(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/g)) blobs.push(m[1]);
+  for (const m of html.matchAll(/window\.__[A-Z_]+__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/g)) blobs.push(m[1]);
+  const found: any[] = []; const seen = new Set<string>();
+  const walk = (o: any, depth = 0) => {
+    if (!o || typeof o !== "object" || depth > 14) return;
+    if (Array.isArray(o)) { for (const x of o) walk(x, depth + 1); return; }
+    const v = o.vintage && o.vintage.wine ? o.vintage : (o.wine && o.wine.name ? o : null);
+    if (v) { const k = String(v.id ?? v.wine.id); if (!seen.has(k)) { seen.add(k); found.push(v); } return; }
+    for (const k of Object.keys(o)) walk(o[k], depth + 1);
+  };
+  let parsed = 0;
+  for (const b of blobs) { try { walk(JSON.parse(b)); parsed++; } catch (_) { /* inte JSON */ } }
+  if (found.length) return { list: found, debug: `status ${r.status}, ${found.length} träffar ur ${parsed} JSON-block` };
+  // 3) Algolia: söksidan kan använda Vivinos Algolia-index direkt. Leta upp app-id och publik nyckel i sidan.
+  const appId = (html.match(/["']?(?:applicationId|appId|algoliaAppId|ALGOLIA_APP_ID|application_id)["']?\s*[:=]\s*["']([A-Z0-9]{10})["']/) ?? [])[1];
+  const apiKey = (html.match(/["']?(?:apiKey|searchApiKey|algoliaApiKey|ALGOLIA_API_KEY|search_api_key)["']?\s*[:=]\s*["']([a-f0-9]{32})["']/) ?? [])[1];
+  if (appId && apiKey) {
+    try {
+      const a = await fetch(`https://${appId.toLowerCase()}-dsn.algolia.net/1/indexes/WINES_prod/query`, { method: "POST", headers: { "X-Algolia-Application-Id": appId, "X-Algolia-API-Key": apiKey, "Content-Type": "application/json" }, body: JSON.stringify({ query: q, hitsPerPage: 25 }) });
+      if (a.ok) {
+        const j = await a.json();
+        const hits = (j.hits ?? []).map((h: any) => ({ id: h.vintages?.[0]?.id ?? h.id, year: h.vintages?.[0]?.year ?? "", image: h.image, statistics: h.statistics, wine: { id: h.id, name: h.name, seo_name: h.seo_name, type_id: h.type_id, winery: h.winery, region: h.region, statistics: h.statistics } }));
+        return { list: hits, debug: `status ${r.status}, Algolia ${a.status}, ${hits.length} träffar` };
+      }
+      return { list: [], debug: `Algolia ${a.status}` };
+    } catch (e) { return { list: [], debug: `Algolia fel: ${e}` }; }
+  }
+  const marks = ["preloaded", "__NEXT_DATA__", "application/json", "ld+json", "algolia", "Algolia", "search_results", "\"matches\"", "vintage", "__next_f"].map((m) => `${m}:${html.indexOf(m)}`).join(" ");
+  return { list: [], debug: `status ${r.status}, ${html.length} tecken, ${blobs.length} block (${parsed} JSON), markörer ${marks}` };
 }
 const isWineish = (p: any) => !/öl|cider|sprit|alkoholfri/i.test(`${p.categoryLevel1 ?? ""}`) || /vin/i.test(`${p.categoryLevel1 ?? ""}`);
 
@@ -352,9 +380,11 @@ Deno.serve(async (req) => {
       } catch (e) { return json({ product: p, debug: String(e) }); }
     }
     if (b.action === "vivinoRaw") {
+      // Felsökning: visa korta utdrag runt intressanta ställen i Vivinos söksida.
       const r = await fetch(`${VIV}/search/wines?q=${encodeURIComponent(String(b.q ?? ""))}`, { headers: { ...VUA, "Accept": "text/html" } });
-      const html = await r.text(); const i = html.indexOf("preloaded");
-      return json({ status: r.status, length: html.length, around: i >= 0 ? html.slice(Math.max(0, i - 100), i + 700) : html.slice(0, 600) });
+      const html = await r.text();
+      const at = (m: string) => { const i = html.indexOf(m); return i < 0 ? null : html.slice(Math.max(0, i - 80), i + 320); };
+      return json({ status: r.status, length: html.length, title: (html.match(/<title>([^<]*)/) ?? [])[1] ?? "", snippets: Object.fromEntries(["algolia", "Algolia", "__NEXT_DATA__", "application/json", "ld+json", "__next_f", "vintage", "Hofstudien"].map((m) => [m, at(m)])) });
     }
     if (b.action === "remember") {
       // Användaren valde rätt vin för en streckkod: spara så att nästa skanning går direkt.
