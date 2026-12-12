@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.6.4";
+const FN_VERSION = "3.7.2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -67,9 +67,9 @@ async function byGtin(ean: string): Promise<any | null> {
   return null;
 }
 const TYPES: [RegExp, string][] = [[/röd/i, "rott"], [/vit/i, "vitt"], [/ros/i, "rose"], [/mouss|champ/i, "mouss"], [/dessert|söt|sött/i, "sott"], [/stark|port|sherry|madeira/i, "stark"]];
-const FOODMAP: Record<string, string> = { "Nötkött": "Nöt", "Nöt": "Nöt", "Kött": "Nöt", "Lamm": "Lamm", "Vilt": "Vilt", "Fläsk": "Fläsk", "Fågel": "Fågel", "Fisk": "Fisk", "Skaldjur": "Skaldjur", "Ost": "Ost", "Pasta": "Pasta", "Grönsaker": "Vegetariskt", "Vegetariskt": "Vegetariskt", "Dessert": "Dessert", "Aperitif": "Aperitif", "Sällskapsdryck": "Aperitif" };
+const FOODMAP: Record<string, string> = { "Nötkött": "Nöt", "Nöt": "Nöt", "Kött": "Nöt", "Lamm": "Lamm", "Vilt": "Vilt", "Fläsk": "Fläsk", "Fågel": "Fågel", "Fisk": "Fisk", "Skaldjur": "Skaldjur", "Ost": "Ost", "Pasta": "Pasta", "Grönsaker": "Grönsaker", "Vegetariskt": "Grönsaker", "Dessert": "Dessert", "Aperitif": "Aperitif", "Sällskapsdryck": "Sällskapsdryck", "Asiatiskt": "Asiatiskt", "Asiatisk mat": "Asiatiskt", "Avec/digestif": "Avec/digestif", "Avec": "Avec/digestif", "Digestif": "Avec/digestif", "Buffémat": "Buffémat", "Buffé": "Buffémat", "Drinkingrediens": "Drinkingrediens", "Grillat": "Grillat", "Hamburgare": "Hamburgare", "Kryddstarkt": "Kryddstarkt", "Kryddstark mat": "Kryddstarkt", "Pizza": "Pizza", "Snacks": "Snacks" };
 const num = (v: unknown) => (v === null || v === undefined || v === "" ? "" : String(v));
-const FOODWORDS: [RegExp, string][] = [[/nöt|biff|entrecôte|oxfilé/i, "Nöt"], [/lamm/i, "Lamm"], [/vilt|hjort|älg|rådjur/i, "Vilt"], [/fläsk|gris/i, "Fläsk"], [/kyckling|fågel|anka|kalkon/i, "Fågel"], [/fisk|lax|torsk/i, "Fisk"], [/skaldjur|räkor|hummer|ostron/i, "Skaldjur"], [/\bost/i, "Ost"], [/pasta/i, "Pasta"], [/vegetari|grönsak/i, "Vegetariskt"], [/dessert/i, "Dessert"], [/aperitif|sällskap/i, "Aperitif"]];
+const FOODWORDS: [RegExp, string][] = [[/nöt|biff|entrecôte|oxfilé/i, "Nöt"], [/lamm/i, "Lamm"], [/vilt|hjort|älg|rådjur/i, "Vilt"], [/fläsk|gris/i, "Fläsk"], [/kyckling|fågel|anka|kalkon/i, "Fågel"], [/fisk|lax|torsk/i, "Fisk"], [/skaldjur|räkor|hummer|ostron/i, "Skaldjur"], [/\bost/i, "Ost"], [/pasta/i, "Pasta"], [/vegetari|grönsak/i, "Grönsaker"], [/dessert/i, "Dessert"], [/aperitif/i, "Aperitif"], [/sällskap/i, "Sällskapsdryck"], [/asiat|sushi|thai/i, "Asiatiskt"], [/\bavec|digestif/i, "Avec/digestif"], [/buffé/i, "Buffémat"], [/grill/i, "Grillat"], [/hamburgare|burgare/i, "Hamburgare"], [/kryddstark|stark mat/i, "Kryddstarkt"], [/pizza/i, "Pizza"], [/snacks|tilltugg|chips/i, "Snacks"]];
 function foodFromText(t: string) {
   const part = (t.match(/(serveras[^.]*|passar[^.]*|till [^.]*)/i) ?? [""])[0];
   return FOODWORDS.filter(([re]) => re.test(part)).map(([, f]) => f);
@@ -172,7 +172,7 @@ const VIV = "https://www.vivino.com";
 const VUA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0", "Accept-Language": "sv-SE,sv;q=0.9,en;q=0.8" };
 const VTYPE: Record<number, string> = { 1: "rott", 2: "vitt", 3: "mouss", 4: "rose", 7: "sott", 24: "stark" };
 const VCOUNTRY: Record<string, string> = { France: "Frankrike", Italy: "Italien", Spain: "Spanien", Portugal: "Portugal", Germany: "Tyskland", Austria: "Österrike", "United States": "USA", Chile: "Chile", Argentina: "Argentina", Australia: "Australien", "New Zealand": "Nya Zeeland", "South Africa": "Sydafrika", Hungary: "Ungern", Greece: "Grekland", Lebanon: "Libanon", Sweden: "Sverige", Uruguay: "Uruguay", Slovenia: "Slovenien", Croatia: "Kroatien", Georgia: "Georgien", Romania: "Rumänien", Bulgaria: "Bulgarien", Switzerland: "Schweiz", Canada: "Kanada", Israel: "Israel", Moldova: "Moldavien" };
-const VFOOD: Record<string, string> = { Beef: "Nöt", Lamb: "Lamm", Pork: "Fläsk", Poultry: "Fågel", "Game (deer, venison)": "Vilt", Venison: "Vilt", Fish: "Fisk", "Lean fish": "Fisk", "Rich fish (salmon, tuna etc)": "Fisk", Shellfish: "Skaldjur", Pasta: "Pasta", Vegetarian: "Vegetariskt", "Mild and soft cheese": "Ost", "Mature and hard cheese": "Ost", "Goat's Milk Cheese": "Ost", "Blue cheese": "Ost", Aperitif: "Aperitif", Appetizers: "Aperitif", Sweet: "Dessert", "Fruity desserts": "Dessert" };
+const VFOOD: Record<string, string> = { Beef: "Nöt", Lamb: "Lamm", Pork: "Fläsk", Poultry: "Fågel", "Game (deer, venison)": "Vilt", Venison: "Vilt", Fish: "Fisk", "Lean fish": "Fisk", "Rich fish (salmon, tuna etc)": "Fisk", Shellfish: "Skaldjur", Pasta: "Pasta", Vegetarian: "Grönsaker", "Spicy food": "Kryddstarkt", "Appetizers and snacks": "Snacks", "Cured Meat": "Snacks", "Mild and soft cheese": "Ost", "Mature and hard cheese": "Ost", "Goat's Milk Cheese": "Ost", "Blue cheese": "Ost", Aperitif: "Aperitif", Appetizers: "Aperitif", Sweet: "Dessert", "Fruity desserts": "Dessert" };
 const to12 = (v: unknown) => (typeof v === "number" && v > 0 ? String(Math.max(0, Math.min(12, Math.round((v - 1) / 4 * 12)))) : "");
 const vimg = (u: string) => (u ? (u.startsWith("//") ? "https:" + u : u) : "");
 function vivinoNorm(v: any, taste?: any) {
