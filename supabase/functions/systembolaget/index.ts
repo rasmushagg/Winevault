@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.5.4";
+const FN_VERSION = "3.5.5";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -223,7 +223,12 @@ async function vivinoSmart(q: string): Promise<{ products: any[]; tried: string[
   for (const t of tries) {
     tried.push(t);
     const { list, debug: d } = await vivinoSearch(t); debug = d;
-    if (list.length) return { products: vRank(list.slice(0, 25).map((v) => vivinoNorm(v)), clean, year).slice(0, 15), tried, debug };
+    if (list.length) {
+      let ps = vRank(list.slice(0, 25).map((v) => vivinoNorm(v)), clean, year);
+      // Vivino fyller på med populära viner som inte har med sökningen att göra: släng dem när det finns riktiga träffar.
+      if (ps[0] && ps[0].score >= 0.6) ps = ps.filter((p) => p.score >= 0.4);
+      return { products: ps.slice(0, 15), tried, debug };
+    }
   }
   return { products: [], tried, debug };
 }
