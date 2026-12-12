@@ -398,8 +398,8 @@ details.card summary{cursor:pointer;font-weight:600}
 .ibox{max-width:520px;width:100%;margin:0 auto;padding:12px 20px calc(20px + env(safe-area-inset-bottom))}
 .chk{display:flex;gap:8px;flex-wrap:wrap}
 .hist{background:var(--card);border-radius:14px;padding:12px;display:flex;gap:12px;width:100%;text-align:left}
-.hist .pic{width:44px;flex:none;aspect-ratio:1/2;border-radius:6px;background:#241E20;display:grid;place-items:center;overflow:hidden}
-.hist .pic img{width:100%;height:100%;object-fit:cover}.hist .pic svg{width:70%}
+.hist .pic{width:56px;height:118px;flex:none;border-radius:8px;background:#241E20;display:grid;place-items:center;overflow:hidden;position:relative}
+.hist .pic img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}.hist .pic svg{height:88%;width:auto}
 .mh{font-weight:600;margin:20px 0 8px;color:#ddd}
 .stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .stat .card b{display:block;font-size:24px}
@@ -1208,7 +1208,7 @@ function vDrink(o) {
   const h = o.hid ? S.history.find(x => x.id === o.hid) : null;
   const d = o.d;
   const people = Object.keys(d.ratings);
-  return `<div class="shd"><h2 style="margin:0">${h ? 'Redigera' : 'Avnjuten'}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div><div class="wn" style="font-size:16px">${esc((S.wines[d.wineId] || {}).name)} ${esc((S.wines[d.wineId] || {}).vintage || '')}</div><div class="sm mut">Allt nedan är frivilligt</div>
+  return `<div class="shd"><h2 style="margin:0">${h ? 'Redigera' : 'Avnjuten'}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>${h && S.wines[d.wineId] ? `<div class="hero" style="margin-top:4px">${picHtml(S.wines[d.wineId])}</div>` : ''}<div class="wn" style="font-size:16px">${esc((S.wines[d.wineId] || {}).name)} ${esc((S.wines[d.wineId] || {}).vintage || '')}</div><div class="sm mut">Allt nedan är frivilligt</div>
   <label class="lbl" for="d-date">Datum</label><input id="d-date" type="date" value="${esc(d.date)}" data-d="date">
   <span class="lbl">Betyg</span>${people.map(p => `<div class="row" style="margin-bottom:4px"><span class="sp">${esc(p)}</span><div class="stars">${[1,2,3,4,5].map(i => `<button class="${d.ratings[p] >= i ? 'on' : ''}" data-a="rate" data-p="${esc(p)}" data-v="${i}" aria-label="${esc(p)}: ${i} stjärnor">${IC.star}</button>`).join('')}</div></div>`).join('')}
   <div class="row"><input id="newp" placeholder="Fler som smakade (namn)" aria-label="Lägg till person"><button class="btn" data-a="addPerson">Lägg till</button></div>
@@ -1735,7 +1735,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.6.9';
+const APP_VERSION = '3.7.0';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
