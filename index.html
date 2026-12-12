@@ -1549,7 +1549,12 @@ function ocrWords(found) {
     else groups.push({n, t: x.t, c: x.c, x: x.x, y: x.y, h: x.h, runs: new Set([x.run])});
   }
   const keep = groups.filter(g => (g.runs.size >= 2 || g.c >= 85) && (g.n.length >= 3 || SMALLW.test(g.t)));
-  keep.sort((a, b) => Math.abs(a.y - b.y) < Math.min(a.h, b.h) * 0.6 ? a.x - b.x : a.y - b.y);
+  // Läsordning: dela in orden i rader efter mittpunkten (uppifrån och ner), sedan vänster till höger inom raden.
+  keep.sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2));
+  const rows = [];
+  for (const g of keep) { const cy = g.y + g.h / 2, row = rows[rows.length - 1];
+    if (row && Math.abs(cy - row.cy) < Math.min(g.h, row.h) * 0.5) { row.items.push(g); } else rows.push({cy, h: g.h, items: [g]}); }
+  keep.length = 0; rows.forEach(r => r.items.sort((a, b) => a.x - b.x).forEach(g => keep.push(g)));
   const maxH = Math.max(0, ...keep.filter(g => g.n.length >= 4).map(g => g.h));
   const out = keep.map(g => ({t: ocrNice(g.t), on: !OCR_NOISE.test(g.t) && (g.h >= maxH * 0.3 || /^\d{4}$/.test(g.n)) && g.runs.size >= 2}));
   const SMALL = /^(de|du|des|la|le|les|di|del|della|von|und|et|en|au|aux|y|e|da|do|dos|das|of|the)$/i;
@@ -1625,7 +1630,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.6.0';
+const APP_VERSION = '3.6.1';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
