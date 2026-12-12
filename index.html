@@ -1485,60 +1485,73 @@ async function ocrRun(file) {
     ocrWorker().catch(() => {});
   } catch (e) { toast(e.message || 'Bilden gick inte att öppna.'); }
 }
-// 2) Bildbehandling: klipp ut ramen, förstora, gör svartvit (Otsu) och se till att texten blir svart på vitt.
-function ocrPrep(sel) {
+// 2) Bildbehandling: klipp ut ramen och skala till en given bredd. Använd ljusaste färgkanalen (så att både vit
+// och röd text syns mot grå botten), jämför varje punkt med sitt närområde (klarar ojämnt ljus och mönstrad
+// etikett), gör texten svart på vitt och ta bort enstaka prickar.
+function ocrPrep(sel, W) {
   const S0 = OCR.src, sx = Math.round(sel.x * S0.width), sy = Math.round(sel.y * S0.height), sw = Math.max(8, Math.round(sel.w * S0.width)), sh = Math.max(8, Math.round(sel.h * S0.height));
-  const k = Math.max(1, Math.min(4, 1800 / Math.max(sw, sh), 700 / sh)), W = Math.round(sw * k), H = Math.round(sh * k), pad = 24;
-  const c = document.createElement('canvas'); c.width = W + pad * 2; c.height = H + pad * 2; const cx = c.getContext('2d', {willReadFrequently: true});
-  cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(S0, sx, sy, sw, sh, pad, pad, W, H);
-  const id = cx.getImageData(pad, pad, W, H), d = id.data, n = W * H, g = new Uint8Array(n), hist = new Array(256).fill(0);
-  for (let i = 0; i < n; i++) { const v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; g[i] = v; hist[v]++; }
-  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
-  let sB = 0, wB = 0, best = 0, thr = 128; for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, between = wB * wF * (mB - mF) * (mB - mF); if (between > best) { best = between; thr = t; } }
-  let dark = 0; for (let i = 0; i < n; i++) if (g[i] <= thr) dark++;
-  const inv = dark > n / 2; // texten är det som är minst av: gör den svart
-  for (let i = 0; i < n; i++) { const black = (g[i] <= thr) !== inv; const v = black ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  const k = W / sw, w = W, h = Math.max(8, Math.round(sh * k)), pad = 20;
+  const c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; const cx = c.getContext('2d', {willReadFrequently: true});
+  cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(S0, sx, sy, sw, sh, pad, pad, w, h);
+  const id = cx.getImageData(pad, pad, w, h), d = id.data, n = w * h, V = new Float32Array(n);
+  for (let i = 0; i < n; i++) V[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+  const I = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += V[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
+  const r = Math.max(15, Math.round(Math.min(w, h) / 12)), B = new Uint8Array(n); let on = 0;
+  for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1); for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+    const m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((y1 - y0) * (x1 - x0));
+    if (V[y * w + x] > m + 18) { B[y * w + x] = 1; on++; } } }
+  const inv = on > n / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let cnt = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = Math.min(h - 1, Math.max(0, y + dy)), xx = Math.min(w - 1, Math.max(0, x + dx)); cnt += B[yy * w + xx]; }
+    const text = (cnt >= 5) !== inv, p = (y * w + x) * 4, v = text ? 0 : 255; d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255; }
   cx.putImageData(id, pad, pad);
-  // En gråskaleversion också: ibland läser den bättre än den svartvita.
-  const c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height; const x2 = c2.getContext('2d'); x2.fillStyle = '#fff'; x2.fillRect(0, 0, c2.width, c2.height); x2.filter = `grayscale(1) contrast(1.6)${inv ? ' invert(1)' : ''}`; x2.drawImage(S0, sx, sy, sw, sh, pad, pad, W, H);
-  return [c, c2];
+  return {c, k, pad};
 }
-const OCR_NOISE = /\b(appellation|contr[oô]l[ée]+|prot[ée]g[ée]+|mis en bouteille|bouteille|produit de|product of|produce of|contains sulphites|contient des sulfites|sulfites|sulphites|alc\.?|vol\.?|\d+\s?(cl|ml|l)\b|\d+[,.]?\d*\s?%|denominazione|origine|controllata|garantita|imbottigliato|embotellado|abf[üu]llung|gutsabf|qualit[äa]tswein|vin de france|grand vin|wine of|www\.|\.com|\.fr)\b/i;
+const OCR_NOISE = /\b(appellation|contr[oô]l[ée]+|prot[ée]g[ée]+|mis en bouteille|bouteille|produit de|product of|produce of|contains sulphites|contient des sulfites|sulfites|sulphites|alc\.?|vol\.?|\d+\s?(cl|ml|l)\b|\d+[,.]?\d*\s?%|denominazione|origine|controllata|controuata|garantita|imbottigliato|embotellado|abf[üu]llung|gutsabf|qualit[äa]tswein|vin de france|grand vin|wine of|www\.|\.com|\.fr)\b/i;
 const ocrNice = t => t === t.toUpperCase() && t.length > 1 ? t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/^(De|Du|Des|La|Le|Les|Di|Del|Della|Von|Und|Et)$/, x => x.toLowerCase()) : t;
-// 3) Läs på två sätt (spridd text och textblock) och på båda bildversionerna. Behåll det som ger flest säkra ord.
+// 3) Läs bilden i flera storlekar och på två sätt. Ett ord som hittas i flera läsningar är troligen rätt,
+// och delar av ord (ONE ur AMARONE) slås ihop med hela ordet.
+const OCR_RUNS = [[700, '11'], [700, '6'], [1000, '11'], [1000, '6'], [1400, '11']];
 async function ocrRead() {
   const o = UI.add && UI.add.ocr; if (!o || !OCR.src) return; const ean = UI.add.ean, sel = o.sel || {x: 0, y: 0, w: 1, h: 1};
   UI.add.ocr = {state: 'run', msg: OCR.worker ? 'Förbereder bilden' : 'Hämtar textläsaren (bara första gången)', sel, url: o.url}; render();
   try {
-    const w = await ocrWorker(); const imgs = ocrPrep(sel); let bestR = null, bestS = -1, step = 0;
-    for (const [im, psm] of [[imgs[0], '11'], [imgs[0], '6'], [imgs[1], '11']]) {
-      step++; const msg = $('#ocrmsg'); if (msg) msg.textContent = `Läser texten (${step} av 3)`;
+    const w = await ocrWorker(); const found = []; let step = 0;
+    for (const [W, psm] of OCR_RUNS) {
+      step++; const msg = $('#ocrmsg'); if (msg) msg.textContent = `Läser texten (${step} av ${OCR_RUNS.length})`;
+      const bar = $('#ocrp'); if (bar) bar.style.width = Math.round(100 * (step - 1) / OCR_RUNS.length) + '%';
+      const {c, k, pad} = ocrPrep(sel, W);
       await w.setParameters({tessedit_pageseg_mode: psm});
-      const r = await w.recognize(im);
-      const ws = (r.data.words || []).filter(x => x.confidence >= 60 && /[A-Za-zÀ-ÿ]{2,}|\b(19|20)\d\d\b/.test(x.text));
-      const score = ws.reduce((a, x) => a + x.confidence * Math.min(8, x.text.length), 0);
-      if (score > bestS) { bestS = score; bestR = r; }
+      const r = await w.recognize(c);
+      for (const x of r.data.words || []) found.push({t: x.text, c: x.confidence, x: (x.bbox.x0 - pad) / k, y: (x.bbox.y0 - pad) / k, h: (x.bbox.y1 - x.bbox.y0) / k, run: step});
       if (!UI.add || UI.add.ean !== ean) return;
     }
     await w.setParameters({tessedit_pageseg_mode: '3'});
-    const words = ocrWords(bestR.data);
-    if (!words.length) { UI.add.ocr = {state: 'crop', url: o.url, sel}; render(); toast('Hittade ingen läsbar text. Gör ramen mindre runt namnet, eller fota närmare och i bättre ljus.'); return; }
-    UI.add.ocr = {state: 'done', words, url: o.url, sel}; UI.add.vivq = ocrText(words); render();
+    const words = ocrWords(found);
+    if (!words.length) { UI.add.ocr = {state: 'crop', url: o.url, sel: o.sel}; render(); toast('Hittade ingen läsbar text. Fota rakt framifrån, närmare och i bättre ljus.'); return; }
+    UI.add.ocr = {state: 'done', words, url: o.url, sel: o.sel}; UI.add.vivq = ocrText(words); render();
   } catch (e) {
     if (!UI.add) return; UI.add.ocr = null; UI.add.vivAsk = true; render();
     toast((e && e.message ? e.message + ' ' : '') + 'Skriv namnet själv i stället.');
   }
 }
-const SMALLW = /^(de|du|des|la|le|les|di|del|von|et|da)$/i;
-function ocrWords(data) {
-  const out = []; const seen = new Set();
-  const ws = (data.words || []).map(x => ({t: (x.text || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&'.]+$/gu, ''), c: x.confidence, h: x.bbox.y1 - x.bbox.y0, y: x.bbox.y0, x: x.bbox.x0}))
-    .filter(x => x.t.length >= 2 && x.c >= 45 && (x.t.match(/\p{L}/gu) || []).length >= x.t.length * 0.6 || /^(19|20)\d\d$/.test(x.t));
-  ws.sort((a, b) => Math.abs(a.y - b.y) < Math.max(a.h, b.h) * 0.6 ? a.x - b.x : a.y - b.y);
-  const maxH = Math.max(0, ...ws.filter(x => x.c >= 65).map(x => x.h));
-  for (const x of ws) { const t = ocrNice(x.t), key = t.toLowerCase() + '|' + Math.round(x.y / 20); if (seen.has(key)) continue; seen.add(key);
-    out.push({t, on: x.c >= 65 && x.h >= maxH * (SMALLW.test(x.t) ? 0.35 : 0.5) && !OCR_NOISE.test(x.t) && !/^(\d+|cl|ml|vol)$/i.test(x.t)}); }
-  // Småord (de, du, les …) tas bara med när orden runt omkring också är valda.
+const SMALLW = /^(de|du|des|la|le|les|di|del|della|von|et|da|y)$/i;
+function ocrWords(found) {
+  const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const ok = found.map(x => ({...x, t: (x.t || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&']+$/gu, '')})).filter(x => x.c >= 50 && ((x.t.match(/\p{L}/gu) || []).length >= Math.max(2, x.t.length * 0.7) || /^(19[5-9]\d|20[0-4]\d)$/.test(x.t)));
+  // Slå ihop samma ord från olika läsningar, och delar av ord med hela ordet på samma ställe.
+  const groups = [];
+  for (const x of ok.sort((a, b) => b.t.length - a.t.length)) {
+    const n = norm(x.t); if (!n) continue;
+    const near = (a, b) => { if (a.length < 4 || Math.abs(a.length - b.length) > 2) return false; const m = Array.from({length: b.length + 1}, (_, j) => j); for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length] <= (a.length >= 7 ? 2 : 1); };
+    const g = groups.find(g => (g.n === n || (n.length >= 3 && g.n.includes(n)) || near(n, g.n)) && Math.abs(g.y - x.y) < Math.max(g.h, x.h) * 0.8);
+    if (g) { g.runs.add(x.run); if (g.n === n) g.c = Math.max(g.c, x.c); }
+    else groups.push({n, t: x.t, c: x.c, x: x.x, y: x.y, h: x.h, runs: new Set([x.run])});
+  }
+  const keep = groups.filter(g => (g.runs.size >= 2 || g.c >= 85) && (g.n.length >= 3 || SMALLW.test(g.t)));
+  keep.sort((a, b) => Math.abs(a.y - b.y) < Math.min(a.h, b.h) * 0.6 ? a.x - b.x : a.y - b.y);
+  const maxH = Math.max(0, ...keep.filter(g => g.n.length >= 4).map(g => g.h));
+  const out = keep.map(g => ({t: ocrNice(g.t), on: !OCR_NOISE.test(g.t) && (g.h >= maxH * 0.3 || /^\d{4}$/.test(g.n)) && g.runs.size >= 2}));
   const SMALL = /^(de|du|des|la|le|les|di|del|della|von|und|et|en|au|aux|y|e|da|do|dos|das|of|the)$/i;
   for (let i = 0; i < out.length; i++) if (out[i].on && SMALL.test(out[i].t) && !((out[i - 1] || {}).on && (out[i + 1] || {}).on && !SMALL.test(out[i + 1].t))) out[i].on = false;
   return out.slice(0, 30);
@@ -1612,7 +1625,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.5.9';
+const APP_VERSION = '3.6.0';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
