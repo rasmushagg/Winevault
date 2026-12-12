@@ -1042,7 +1042,7 @@ function vAdd() {
   const top = `<div class="top"><h1>Lägg till</h1><button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div>`;
   if (!a) {
     if (S.settings.scanDirect) { UI.add = {step:'scan', ean:''}; return vAdd(); }
-    return top + `<div class="list" style="margin-top:16px"><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="scan"><span class="sp" style="text-align:left"><h2 style="margin:0">Skanna</h2><span class="mut sm">Streckkoden på flaskan</span></span><span style="width:44px;color:var(--acc2)">${IC.addScan}</span></button><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="manual"><span class="sp" style="text-align:left"><h2 style="margin:0">Manuellt</h2><span class="mut sm">Fyll i uppgifterna själv</span></span><span style="width:40px;color:var(--acc2)">${IC.edit}</span></button></div>`;
+    return top + `<div class="list" style="margin-top:16px"><button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="scan"><span class="sp" style="text-align:left"><h2 style="margin:0">Skanna</h2><span class="mut sm">Streckkoden på flaskan</span></span><span style="width:44px;color:var(--acc2)">${IC.addScan}</span></button>${SB ? `<button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="photo"><span class="sp" style="text-align:left"><h2 style="margin:0">Fota etiketten</h2><span class="mut sm">Appen läser namnet åt dig</span></span><span style="width:44px;color:var(--acc2)">${IC.camera.replace('<svg', '<svg style="width:40px;height:40px;stroke-width:1.6"')}</span></button>` : ''}<button class="card row" style="width:100%;min-height:96px" data-a="addMode" data-v="manual"><span class="sp" style="text-align:left"><h2 style="margin:0">Manuellt</h2><span class="mut sm">Fyll i uppgifterna själv</span></span><span style="width:40px;color:var(--acc2)">${IC.edit}</span></button></div>`;
   }
   if (a.step === 'scan') return top + vScan(a);
   if (a.step === 'sbview') return top + vSbView(a);
@@ -1573,6 +1573,7 @@ const ocrBase = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().re
 // och orden som appen lärt sig i molnet. Rättelser du gjort själv (Gever → Geyer) används först.
 const ocrTokens = t => String(t || '').split(/[\s,/()·&+-]+/).map(x => x.replace(/^[^\p{L}]+|[^\p{L}']+$/gu, '')).filter(x => x.length >= 4);
 let OCRDICT = null, OCRDICT_KEY = '';
+const CORESET = new Set(WINEWORDS.map(w => ocrBase(w)));
 function ocrDict() {
   const key = Object.keys(S.wines).length + '|' + ((OCR.cloud || []).length) + '|' + (window.WV_WORDS ? 1 : 0);
   if (OCRDICT && key === OCRDICT_KEY) return OCRDICT;
@@ -1622,7 +1623,11 @@ function ocrShare(w, fixes) {
 }
 function ocrWords(found) {
   const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const ok = found.map(x => { const t = (x.t || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&']+$/gu, ''), f = ocrFix(t); return f ? {...x, t: f, c: Math.max(x.c, 75), dict: true} : {...x, t}; }).filter(x => x.c >= 50 && ((x.t.match(/\p{L}/gu) || []).length >= Math.max(2, x.t.length * 0.7) || /^(19[5-9]\d|20[0-4]\d)$/.test(x.t)));
+  const ok = found.map(x => { const t = (x.t || '').replace(/^[^\p{L}\d&']+|[^\p{L}\d&']+$/gu, ''), f = ocrFix(t); if (!f) return {...x, t}; const exact = ocrBase(f) === ocrBase(t), learned = !!((S.settings.ocrFix || {})[ocrBase(t)] || (OCR.cloudFix || {})[ocrBase(t)]), core = CORESET.has(ocrBase(f));
+    // Exakt träff, inlärd rättelse eller kärnord: lita på ordet. Övriga ord i den stora listan rättas bara när läsaren själv var osäker.
+    if ((exact && x.c >= 30) || learned || (core && x.c >= 40)) return {...x, t: f, c: Math.max(x.c, 75), dict: true};
+    if (!core && x.c < 60) return {...x, t: f};
+    return {...x, t}; }).filter(x => x.c >= 50 && ((x.t.match(/\p{L}/gu) || []).length >= Math.max(2, x.t.length * 0.7) || /^(19[5-9]\d|20[0-4]\d)$/.test(x.t)));
   // Slå ihop samma ord från olika läsningar, och delar av ord med hela ordet på samma ställe.
   const groups = [];
   for (const x of ok.sort((a, b) => b.t.length - a.t.length)) {
@@ -1632,7 +1637,7 @@ function ocrWords(found) {
     if (g) { g.runs.add(x.run); if (g.n === n) g.c = Math.max(g.c, x.c); if (x.dict) g.dict = true; }
     else groups.push({n, t: x.t, c: x.c, x: x.x, y: x.y, h: x.h, runs: new Set([x.run]), dict: !!x.dict});
   }
-  const keep = groups.filter(g => (g.runs.size >= 2 || g.c >= 85) && (g.n.length >= 3 || SMALLW.test(g.t)));
+  const keep = groups.filter(g => (g.runs.size >= 2 || g.c >= 85 || g.dict) && (g.n.length >= 3 || SMALLW.test(g.t)));
   // Läsordning: dela in orden i rader efter mittpunkten (uppifrån och ner), sedan vänster till höger inom raden.
   keep.sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2));
   const rows = [];
@@ -1642,6 +1647,8 @@ function ocrWords(found) {
   const maxH = Math.max(0, ...keep.filter(g => g.n.length >= 4).map(g => g.h));
   const WNOISE = /^(wein|aus|austria|produced|indicazione|geografica|tipica|garantita|denominaci[oó]n|origen|calificada|denomina[cç][aã]o|origem|controlada|qualit[äa]tswein|pr[äa]dikatswein|prot[ée]g[ée]e|origine|cellars|winery|trocken|natural|wine|vin|vino|vinho|produit|product|produce|france|italia|italy|espana|españa|alc|vol|mis|bouteille|denominazione|origine|controllata|appellation|contr[oô]l[ée]e|imbottigliato|abf[üu]ller|embotellado|estate|bottled)$/i;
   const out = keep.map(g => ({t: ocrNice(g.t), on: !OCR_NOISE.test(g.t) && !WNOISE.test(g.t) && !/sterreich|sterrike|ustria/i.test(g.t) && (g.h >= maxH * (g.dict ? 0.2 : 0.3) || /^\d{4}$/.test(g.n)) && (g.runs.size >= 2 || g.dict)}));
+  // Samma ord två gånger (namnet och en mindre rad under) tas bara med en gång.
+  { const seenOn = new Set(); for (const o of out) { if (!o.on) continue; const b = ocrBase(o.t); if (b.length >= 4 && seenOn.has(b)) o.on = false; else seenOn.add(b); } }
   const SMALL = /^(de|du|des|la|le|les|di|del|della|von|und|et|en|au|aux|y|e|da|do|dos|das|of|the)$/i;
   for (let i = 0; i < out.length; i++) if (out[i].on && SMALL.test(out[i].t) && !((out[i - 1] || {}).on && (out[i + 1] || {}).on && !SMALL.test(out[i + 1].t))) out[i].on = false;
   return out.slice(0, 30);
@@ -1698,24 +1705,24 @@ function vScan(a) {
   else if (st === 'none') { const offN = a.off ? [a.off.brand, a.off.name].filter(Boolean).join(' ') : ''; const land = gs1Country(a.ean); const oc = a.ocr || {};
     const askRow = oc.state === 'crop' ? '' : false ? `<div class="ocrbox"><b>Dra en ram runt namnet</b><p class="sm mut" style="margin:2px 0 8px">Dra med fingret över producent och vinnamn. Ju mindre ram runt texten, desto bättre läser appen.</p><div class="ocrcrop" id="ocrcrop"><img src="${oc.url}" alt="Fotot av etiketten" draggable="false"><div class="ocrsel" id="ocrsel" style="${oc.sel ? `left:${oc.sel.x * 100}%;top:${oc.sel.y * 100}%;width:${oc.sel.w * 100}%;height:${oc.sel.h * 100}%` : 'display:none'}"></div></div><div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="ocrRead">Läs det markerade</button><button class="btn sp" data-a="ocrAll">Hela bilden</button></div></div>`
       : (oc.state === 'done' || (a.vivAsk && !offN)) ? `<div class="ocrbox">${oc.state === 'done' ? `<b>Läst från etiketten</b><p class="sm mut" style="margin:2px 0 8px">Tryck på orden som hör till namnet. Du kan också skriva i rutan.</p><div class="ocrchips">${oc.words.map((x, i) => `<button class="chip${x.on ? ' on' : ''}" data-a="ocrWord" data-v="${i}">${esc(x.t)}</button>`).join('')}</div><div style="height:10px"></div>` : `<p class="sm mut" style="margin:0 0 8px">Skriv producent och namn från etiketten.</p>`}<div class="row"><textarea id="vivq" class="sp" rows="2" style="resize:none;min-height:0" placeholder="Producent och namn från etiketten" enterkeyhint="search">${esc(a.vivq || '')}</textarea></div><div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.globe}</button><button class="btn sp" data-a="ocrSb">Systembolaget</button></div>${oc.state === 'done' ? `<button class="btn ghost full" style="margin-top:6px" data-a="ocrRecrop">Ändra ramen</button>` : ''}</div>` : '';
-    body = `<div class="card"><div style="font-size:18px;font-weight:600">Hitta vinet på annat sätt</div><p class="sm mut" style="margin:4px 0 2px">${offN ? `Streckkoden hör till "${esc(offN)}" enligt ${esc(a.off.src || 'Open Food Facts')}, men vinet finns inte hos Systembolaget.` : `${esc(a.ean)} finns inte hos Systembolaget.`}${land ? ` Streckkoden är registrerad i ${esc(land)}.` : ''}</p>
+    body = `<div class="card"><div style="font-size:18px;font-weight:600">${a.photo ? 'Fota etiketten' : 'Hitta vinet på annat sätt'}</div><p class="sm mut" style="margin:4px 0 2px">${a.photo ? 'Fota framsidan av flaskan, så läser appen namnet. Sedan söker du hos Vivino eller Systembolaget.' : offN ? `Streckkoden hör till "${esc(offN)}" enligt ${esc(a.off.src || 'Open Food Facts')}, men vinet finns inte hos Systembolaget.` : `${esc(a.ean)} finns inte hos Systembolaget.`}${land ? ` Streckkoden är registrerad i ${esc(land)}.` : ''}</p>
       ${oc.state === 'run' || oc.state === 'crop' ? ocrFull(oc) : askRow}
       ${SB && oc.state !== 'done' ? `<button class="nfopt" data-a="${offN ? 'vivSearch' : 'vivAsk'}">${IC.globe}<span class="sp"><b>Sök hos Vivino</b><span>Bild, betyg och smakprofil${offN ? ` · söker på "${esc(offN)}"` : ''}</span></span></button>` : ''}
       ${SB ? `<button class="nfopt" data-a="ocrPick">${IC.camera}<span class="sp"><b>${oc.state === 'done' ? 'Fota etiketten igen' : 'Fota etiketten'}</b><span>Appen läser namnet åt dig</span></span></button><input type="file" id="ocrfile" accept="image/*" capture="environment" hidden>
       <button class="nfopt" data-a="focusSbq">${IC.search}<span class="sp"><b>Sök med namn</b><span>Skriv det som står på etiketten</span></span></button>` : ''}
       <button class="nfopt" data-a="manualForm">${IC.edit}<span class="sp"><b>Fyll i själv</b><span>Lägg in uppgifterna för hand</span></span></button>
-      <button class="nfopt" data-a="rescan">${IC.scan}<span class="sp"><b>Skanna igen</b><span>Om koden lästes fel</span></span></button></div>`
+      <button class="nfopt" data-a="rescan">${IC.scan}<span class="sp"><b>${a.photo ? 'Skanna streckkoden' : 'Skanna igen'}</b><span>${a.photo ? 'Om flaskan har streckkod' : 'Om koden lästes fel'}</span></span></button></div>`
     + (a.nf === 1 ? `<div class="nfdim" role="alertdialog" aria-modal="true" aria-labelledby="nfh"><div class="nfdlg"><div class="nfico">${IC.bottle}</div><h3 id="nfh">Vinet hittades inte</h3><p>Streckkoden finns inte hos Systembolaget. Vinet kan vara köpt utomlands eller ha gått ur sortimentet.</p><div class="nfcode">${esc(a.ean)}</div><button class="btn pri nfok" data-a="nfOk">OK</button></div></div>` : ''); }
   else if (st === 'nohit') body = `<div class="card"><p class="mut" style="margin:0">Inga viner hittades hos Systembolaget för "${esc(a.q)}". Prova ett annat ord eller artikelnumret.</p>${a.dym ? `<button class="btn" style="margin-top:10px" data-a="sbDym">Menade du: ${esc(a.dym)}?</button>` : ''}</div>`;
   else if (st === 'error') body = `<div class="card"><h3>Det gick inte att hämta</h3><p class="mut" style="margin:0">${esc(a.err || '')}</p></div>`;
   const manual = st === 'cam' ? `<details class="card" style="margin-top:12px"${CAM.err ? ' open' : ''}><summary>Skriv in streckkoden</summary><div class="row" style="margin-top:10px"><input id="ean" class="sp" inputmode="numeric" autocomplete="off" placeholder="7312040017017" value="${esc(a.ean || '')}"><button class="btn pri" data-a="eanGo">Hämta</button></div></details>` : '';
   const outside = SB && ['nohit', 'list', 'vnohit', 'error'].includes(st) ? `<div class="card outcard"><b>Hittar du inte vinet?</b><p class="sm mut" style="margin:4px 0 10px">Försök med andra ord i sökrutan, eller sök utanför Systembolaget.</p><div class="row wrap"><button class="btn sp" data-a="focusSbq">Andra ord ${IC.edit}</button><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.search}</button></div></div>` : st === 'viv' ? '' : '';
   const tail = st === 'known' ? '' : `${st !== 'cam' && SB ? search : ''}<div class="row wrap" style="margin-top:12px">${st === 'none' ? '' : st !== 'cam' || CAM.err ? `<button class="btn sp" data-a="rescan">Skanna igen ${IC.scan}</button>` : ''}${st === 'none' ? '' : `<button class="btn sp" data-a="manualForm" >Fyll i själv ${IC.edit}</button>`}</div>`;
-  return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${outside}${tail}`;
+  return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">${a.photo ? 'Fota etiketten' : 'Skanna streckkod'}</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${outside}${tail}`;
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.6.7';
+const APP_VERSION = '3.6.8';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -2158,7 +2165,9 @@ function act(a, id, v, t, e) {
     case 'buyToggle': setBuy(id, !S.buyAgain.includes(id)); save(); $('#hlist') ? ($('#hlist').innerHTML = histList()) : render(); break;
     case 'hchip': UI.hchip = v; render(); break;
     case 'stats': UI.ov = {k:'stats'}; renderOv(); break;
-    case 'addMode': CAM.err = ''; UI.add = v === 'scan' ? {step:'scan', ean:''} : {step:'form', w: blankWine(), qty:1}; render(); break;
+    case 'addMode': CAM.err = '';
+      if (v === 'photo') { UI.add = {step:'scan', ean:'', state:'none', photo:true}; render(); const f = $('#ocrfile'); if (f) f.click(); ocrWorker().catch(() => {}); break; }
+      UI.add = v === 'scan' ? {step:'scan', ean:''} : {step:'form', w: blankWine(), qty:1}; render(); break;
     case 'addBack': if (UI.add && UI.add.from) { addReturn(); break; }
       if (UI.add && UI.add.step === 'form' && UI.add.fromSb) { UI.add.step = 'sbview'; render(); window.scrollTo(0, 0); break; }
       if (UI.add && UI.add.step === 'sbview' && UI.add.back && UI.add.back.products && UI.add.back.products.length > 1) { const bk = UI.add.back; UI.add = {step:'scan', ean: bk.ean, products: bk.products, state:'list', q: bk.q}; render(); break; } UI.add = null; if (S.settings.scanDirect && UI.tab === 'add') { UI.tab = 'forv'; } render(); break;
