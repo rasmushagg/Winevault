@@ -321,6 +321,15 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .sbhero{height:300px;background:#2A2326}
 .outcard{margin-top:12px;border:1px dashed #6b5d60}
 .bestcard{border:1px solid var(--acc)}
+.nfdim{position:fixed;inset:0;z-index:60;background:rgba(10,6,8,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.nfdlg{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px 18px;text-align:center;max-width:360px;width:100%}
+.nfdlg h3{font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:500;margin:10px 0 8px}
+.nfdlg p{color:var(--mut);margin:0 0 6px;line-height:1.5}
+.nfico{width:52px;height:52px;border-radius:50%;background:var(--card2);color:#E8B4A0;display:flex;align-items:center;justify-content:center;margin:0 auto}.nfico svg{width:28px;height:28px}
+.nfcode{font-family:ui-monospace,monospace;font-size:13px;color:var(--mut);margin:4px 0 16px}
+.nfok{width:100%;border-radius:26px;padding:14px 0;font-size:16px}
+.nfopt{display:flex;gap:14px;align-items:center;width:100%;background:var(--card2);border:0;border-radius:14px;padding:14px;margin-top:10px;text-align:left;color:var(--ink)}
+.nfopt svg{width:24px;height:24px;color:#E8B4A0;flex:none}.nfopt b{display:block;font-weight:600}.nfopt span{font-size:13px;color:var(--mut)}
 .sbhit{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
 .sbhit-pic{width:44px;height:64px;flex:none;display:flex;align-items:center;justify-content:center}
 .sbhit-pic{position:relative}.sbhit-pic svg{max-width:100%;max-height:100%}
@@ -419,6 +428,7 @@ const IC = {
   star: sv('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>', 1),
   glass: sv('<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0z"/><path d="M12 13v7M8 21h8"/>'),
   camera: sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  globe: sv('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>'),
   scan: sv('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>'),
   copy: sv('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>'),
   repeat: sv('<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'),
@@ -1408,7 +1418,7 @@ async function lookupEan(code) {
     const ps = (r && r.products) || [];
     UI.add.off = r.off || null; UI.add.q = r.query || (r.off ? [r.off.brand, r.off.name].filter(Boolean).join(' ') : '');
     if (ps.length === 1 && !r.off) { openSbForm(ps[0]); toast(r.cached ? 'Känd flaska – uppgifterna är uppdaterade från Systembolaget.' : 'Hämtat från Systembolaget.'); return; }
-    UI.add.products = ps; UI.add.state = ps.length ? 'list' : 'none';
+    UI.add.products = ps; UI.add.state = ps.length ? 'list' : 'none'; if (!ps.length) UI.add.nf = 1;
   } catch (e) {
     if (!UI.add || UI.add.ean !== ean) return;
     UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte installerad i Supabase än.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Systembolaget svarade inte som väntat: ' + e.message);
@@ -1424,7 +1434,7 @@ async function sbSearchUi() {
 }
 // Skannat vin: bild först, sedan uppgifterna. Därifrån Lägg till (kategorier, antal, plats) eller Ändra uppgifter.
 async function vivinoUi() {
-  const el = $('#sbq'); const q = ((el && el.value) || UI.add.q || (UI.add.off ? [UI.add.off.brand, UI.add.off.name].filter(Boolean).join(' ') : '')).trim();
+  const el = $('#vivq') || $('#sbq'); const q = ((el && el.value) || UI.add.q || (UI.add.off ? [UI.add.off.brand, UI.add.off.name].filter(Boolean).join(' ') : '')).trim();
   if (q.length < 2) { toast('Skriv vinets namn i sökrutan först.'); if (el) el.focus(); return; }
   UI.add.q = q; UI.add.state = 'searching'; render();
   try { const r = await sbCall({action: 'vivino', q}); UI.add.vproducts = (r && r.products) || []; UI.add.vtried = (r && r.tried) || []; UI.add.state = UI.add.vproducts.length ? 'viv' : 'vnohit'; }
@@ -1471,17 +1481,24 @@ function vScan(a) {
   else if (st === 'list') body = `<p class="mut" style="margin:4px 0 10px">${a.off && !a.searched ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt ${esc(a.off.src || 'Open Food Facts')}. Här är Systembolagets träffar` : a.q ? `Träffar för "${esc(a.q)}"` : `Flera viner matchar ${esc(a.ean)}`}. Välj rätt:</p><div class="list">${list}</div>`;
   else if (st === 'viv') body = `<p class="mut" style="margin:4px 0 10px">Träffar hos <b>Vivino</b>${a.vtried && a.vtried.length ? ` (sökte på "${esc(a.vtried[a.vtried.length - 1])}")` : ''}. Välj rätt:</p><div class="list">${(a.vproducts || []).map((p, i) => `<button class="card sbhit" data-a="vivPick" data-v="${i}"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="" loading="lazy">` : bottleArt(typeColor(p.type))}</span><span class="sp" style="text-align:left"><span class="sm mut" style="display:block">${esc([TYPE[p.type] ? TYPE[p.type].s : '', p.country, p.region].filter(Boolean).join(' · '))}</span>${p.best ? '<span class="stag on" style="margin-bottom:4px">Bästa träff</span>' : ''}<b style="display:block">${esc(p.name)} ${esc(p.vintage || '')}</b><span class="sm mut" style="display:block">${esc(p.producer || '')}${p.rating ? ` · ★ ${(+p.rating).toFixed(1)}${p.ratings ? ` (${p.ratings} betyg)` : ''}` : ''}</span></span>›</button>`).join('')}</div><p class="sm mut">Källa: Vivino. Uppgifterna kan vara på engelska.</p>`;
   else if (st === 'vnohit') body = `<div class="card"><p class="mut" style="margin:0">Vivino hittade inte heller något för "${esc(a.q)}". Prova ett kortare namn, till exempel bara producenten, eller fyll i själv.</p></div>`;
-  else if (st === 'none') body = `<div class="card"><h3>Hittade inget på streckkoden</h3><p class="mut" style="margin:0">${a.off ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt ${esc(a.off.src || 'Open Food Facts')}, men Systembolaget hittade inget med det namnet.` : `${esc(a.ean)} finns varken hos Systembolaget, Open Food Facts eller UPCitemdb.`} Sök på namnet från etiketten nedan, eller fyll i själv.</p></div>`;
+  else if (st === 'none') { const offN = a.off ? [a.off.brand, a.off.name].filter(Boolean).join(' ') : '';
+    body = `<div class="card"><div style="font-size:18px;font-weight:600">Hitta vinet på annat sätt</div><p class="sm mut" style="margin:4px 0 2px">${offN ? `Streckkoden hör till "${esc(offN)}" enligt ${esc(a.off.src || 'Open Food Facts')}, men vinet finns inte hos Systembolaget.` : `${esc(a.ean)} finns inte hos Systembolaget.`}</p>
+      ${SB ? `<button class="nfopt" data-a="${offN ? 'vivSearch' : 'vivAsk'}">${IC.globe}<span class="sp"><b>Sök hos Vivino</b><span>Bild, betyg och smakprofil${offN ? ` · söker på "${esc(offN)}"` : ''}</span></span></button>
+      ${a.vivAsk && !offN ? `<div class="row" style="margin-top:8px"><input id="vivq" class="sp" placeholder="Producent och namn från etiketten" enterkeyhint="search"><button class="btn pri" data-a="vivSearch">Sök</button></div>` : ''}
+      <button class="nfopt" data-a="focusSbq">${IC.search}<span class="sp"><b>Sök med namn</b><span>Skriv det som står på etiketten</span></span></button>` : ''}
+      <button class="nfopt" data-a="manualForm">${IC.edit}<span class="sp"><b>Fyll i själv</b><span>Lägg in uppgifterna för hand</span></span></button>
+      <button class="nfopt" data-a="rescan">${IC.scan}<span class="sp"><b>Skanna igen</b><span>Om koden lästes fel</span></span></button></div>`
+    + (a.nf === 1 ? `<div class="nfdim" role="alertdialog" aria-modal="true" aria-labelledby="nfh"><div class="nfdlg"><div class="nfico">${IC.bottle}</div><h3 id="nfh">Vinet hittades inte</h3><p>Streckkoden finns inte hos Systembolaget. Vinet kan vara köpt utomlands eller ha gått ur sortimentet.</p><div class="nfcode">${esc(a.ean)}</div><button class="btn pri nfok" data-a="nfOk">OK</button></div></div>` : ''); }
   else if (st === 'nohit') body = `<div class="card"><p class="mut" style="margin:0">Inga viner hittades hos Systembolaget för "${esc(a.q)}". Prova ett annat ord eller artikelnumret.</p>${a.dym ? `<button class="btn" style="margin-top:10px" data-a="sbDym">Menade du: ${esc(a.dym)}?</button>` : ''}</div>`;
   else if (st === 'error') body = `<div class="card"><h3>Det gick inte att hämta</h3><p class="mut" style="margin:0">${esc(a.err || '')}</p></div>`;
   const manual = st === 'cam' ? `<details class="card" style="margin-top:12px"${CAM.err ? ' open' : ''}><summary>Skriv in streckkoden</summary><div class="row" style="margin-top:10px"><input id="ean" class="sp" inputmode="numeric" autocomplete="off" placeholder="7312040017017" value="${esc(a.ean || '')}"><button class="btn pri" data-a="eanGo">Hämta</button></div></details>` : '';
-  const outside = SB && ['none', 'nohit', 'list', 'vnohit', 'error'].includes(st) ? `<div class="card outcard"><b>Hittar du inte vinet?</b><p class="sm mut" style="margin:4px 0 10px">Försök med andra ord i sökrutan, eller sök utanför Systembolaget.</p><div class="row wrap"><button class="btn sp" data-a="focusSbq">Andra ord ${IC.edit}</button><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.search}</button></div></div>` : st === 'viv' ? '' : '';
-  const tail = st === 'known' ? '' : `${st !== 'cam' && SB ? search : ''}<div class="row wrap" style="margin-top:12px">${st !== 'cam' || CAM.err ? `<button class="btn sp" data-a="rescan">Skanna igen ${IC.scan}</button>` : ''}<button class="btn sp" data-a="manualForm" >Fyll i själv ${IC.edit}</button></div>`;
+  const outside = SB && ['nohit', 'list', 'vnohit', 'error'].includes(st) ? `<div class="card outcard"><b>Hittar du inte vinet?</b><p class="sm mut" style="margin:4px 0 10px">Försök med andra ord i sökrutan, eller sök utanför Systembolaget.</p><div class="row wrap"><button class="btn sp" data-a="focusSbq">Andra ord ${IC.edit}</button><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.search}</button></div></div>` : st === 'viv' ? '' : '';
+  const tail = st === 'known' ? '' : `${st !== 'cam' && SB ? search : ''}<div class="row wrap" style="margin-top:12px">${st === 'none' ? '' : st !== 'cam' || CAM.err ? `<button class="btn sp" data-a="rescan">Skanna igen ${IC.scan}</button>` : ''}${st === 'none' ? '' : `<button class="btn sp" data-a="manualForm" >Fyll i själv ${IC.edit}</button>`}</div>`;
   return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${outside}${tail}`;
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.5.6';
+const APP_VERSION = '3.5.7';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -1772,7 +1789,7 @@ document.addEventListener('change', e => {
     img.src = url;
   }
 });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'npn') { e.preventDefault(); act('npCreate'); return; } if (e.target.id === 'stq') { e.preventDefault(); act('storeSearch'); return; } if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'npn') { e.preventDefault(); act('npCreate'); return; } if (e.target.id === 'stq') { e.preventDefault(); act('storeSearch'); return; } if (e.target.id === 'vivq') { e.preventDefault(); act('vivSearch'); return; } if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
 document.addEventListener('submit', e => { if (e.target.id === 'wform') { e.preventDefault(); act('formNext'); } else if (e.target.id === 'loginf') { e.preventDefault(); doLogin(); } else if (e.target.id === 'pwf') { e.preventDefault(); doPw(); } });
 document.addEventListener('scroll', e => {
   if (e.target && e.target.id === 'slides') { const sl = e.target, i = Math.round(sl.scrollLeft / sl.clientWidth); document.querySelectorAll('#pips i').forEach((p, j) => p.classList.toggle('on', i === j)); const nb = $('#introNext'); if (nb) nb.textContent = i >= INTRO.length - 1 ? 'Kom igång ✓' : 'Gå vidare ›'; }
@@ -1928,6 +1945,8 @@ function act(a, id, v, t, e) {
     case 'sbEdit': UI.add.step = 'form'; render(); window.scrollTo(0, 0); break;
     case 'sbDym': { const el = $('#sbq'); if (el) el.value = UI.add.dym; sbSearchUi(); break; }
     case 'vivSearch': vivinoUi(); break;
+    case 'vivAsk': if ((($('#sbq') || {}).value || '').trim().length >= 2) { vivinoUi(); break; } UI.add.vivAsk = true; render(); { const el = $('#vivq'); if (el) el.focus(); } break;
+    case 'nfOk': if (UI.add) { UI.add.nf = 2; render(); } break;
     case 'vivPick': vivinoPick(+v); break;
     case 'focusSbq': { const el = $('#sbq'); if (el) { el.focus(); el.select(); el.scrollIntoView({block:'center'}); } break; }
     case 'sbAll': UI.add.showAll = true; render(); break;
