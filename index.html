@@ -183,7 +183,7 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .sb.zoom .sbt{font-size:13px;padding-left:4px}
 .sb.zoom .sbn{font-size:18px}.sb.zoom .sbs{font-size:14px}.sb.zoom .sbf,.sb.zoom .sbp{font-size:12.5px}.sb.zoom .sbp b{font-size:15px}.sb.zoom .cat{font-size:10.5px}
 .sbpic{overflow:hidden;position:relative}
-.sbcnt{position:absolute;right:4px;bottom:4px;z-index:2;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#E8B4A0;color:#2a1a14;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--card);line-height:1}
+.sbcnt{position:absolute;right:4px;bottom:4px;z-index:2;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#C9A45C;color:#2a1f08;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #22312A;line-height:1}
 .sbcnt.last{background:#4a2a22;color:#E8B4A0;border-color:#E8B4A0;font-size:12px}
 .sbpic img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;border-radius:4px}
 .sbpic svg{height:100%;width:auto}
@@ -1006,7 +1006,7 @@ function sbCard(w, showLoc) {
   const tag = st.k === 'soon' ? 'DRICK SNART' : st.k === 'past' ? 'DRICK NU' : '';
   const sub = [w.grape || w.region, w.vintage].filter(Boolean).join(', ');
   const flag = FLAGS[(w.country || '').trim()] || '';
-  return `<article class="sb${UI.zoom === w.id ? ' zoom' : ''}" data-w="${w.id}">${tag ? `<span class="vtag">${tag}</span>` : ''}<div class="sbm"><button class="sbpic" data-a="zoomPic" data-id="${w.id}" aria-label="Förstora bilden på ${esc(w.name)}" aria-pressed="${UI.zoom === w.id}">${picHtml(w)}${bs.length === 1 ? '<span class="sbcnt last" aria-label="Sista flaskan">Sista</span>' : bs.length > 1 ? `<span class="sbcnt" aria-label="${bs.length} flaskor">${bs.length}</span>` : ''}</button><button class="sbt" data-a="openWine" data-id="${w.id}" aria-label="Öppna ${esc(w.name)}"><span class="cat">${esc([TYPE[w.type] ? TYPE[w.type].n : '', w.style].filter(Boolean).join(', '))}</span><span class="sbn serif">${esc(w.name)}</span>${sub ? `<span class="sbs">${esc(sub)}</span>` : ''}<span class="sbf">${w.country ? `<span>${flag ? flag + ' ' : ''}${esc(w.country)}</span>` : ''}${w.volume ? `<span>${esc(w.volume)} ml</span>` : ''}${w.abv ? `<span>${esc(w.abv)} % vol.</span>` : ''}</span><span class="sbp"><span class="mut">${w.artnr ? 'Nr ' + esc(w.artnr) : bs.length + ' st hemma'}</span><b>${w.price ? esc(Math.round(+w.price)) + ':-' : ''}</b></span></button></div>${showLoc ? `<div class="sbl"><i class="okdot"></i><span class="sp">${first ? esc(first.loc ? locText(first) : 'Oplacerad') + ` · ${bs.length} st` : 'Inga flaskor kvar'}</span>${first && first.loc ? `<button class="round" data-a="askGo" data-id="${w.id}" aria-label="Gå till flaskans plats">${IC.pin}</button>` : ''}</div>` : ''}</article>`;
+  return `<article class="sb${UI.zoom === w.id ? ' zoom' : ''}" data-w="${w.id}">${tag ? `<span class="vtag">${tag}</span>` : ''}<div class="sbm"><button class="sbpic" data-a="zoomPic" data-id="${w.id}" aria-label="Förstora bilden på ${esc(w.name)}" aria-pressed="${UI.zoom === w.id}">${picHtml(w)}${bs.length ? `<span class="sbcnt" aria-label="${bs.length === 1 ? '1 flaska' : bs.length + ' flaskor'}">${bs.length}</span>` : ''}</button><button class="sbt" data-a="openWine" data-id="${w.id}" aria-label="Öppna ${esc(w.name)}"><span class="cat">${esc([TYPE[w.type] ? TYPE[w.type].n : '', w.style].filter(Boolean).join(', '))}</span><span class="sbn serif">${esc(w.name)}</span>${sub ? `<span class="sbs">${esc(sub)}</span>` : ''}<span class="sbf">${w.country ? `<span>${flag ? flag + ' ' : ''}${esc(w.country)}</span>` : ''}${w.volume ? `<span>${esc(w.volume)} ml</span>` : ''}${w.abv ? `<span>${esc(w.abv)} % vol.</span>` : ''}</span><span class="sbp"><span class="mut">${w.artnr ? 'Nr ' + esc(w.artnr) : bs.length + ' st hemma'}</span><b>${w.price ? esc(Math.round(+w.price)) + ':-' : ''}</b></span></button></div>${showLoc ? `<div class="sbl"><i class="okdot"></i><span class="sp">${first ? esc(first.loc ? locText(first) : 'Oplacerad') + ` · ${bs.length} st` : 'Inga flaskor kvar'}</span>${first && first.loc ? `<button class="round" data-a="askGo" data-id="${w.id}" aria-label="Gå till flaskans plats">${IC.pin}</button>` : ''}</div>` : ''}</article>`;
 }
 function vWinePage(w) {
   const bs = bottlesOf(w.id), st = drinkStatus(w), avg = avgRating(w.id);
@@ -1715,7 +1715,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.6.5';
+const APP_VERSION = '3.6.7';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -2074,6 +2074,8 @@ function act(a, id, v, t, e) {
     case 'admReset': { const p = ADM.profiles.find(x => x.id === id); const pw = genPw(); confirmDlg(`Nytt startlösenord för ${p.display_name || p.username}?`, `Det gamla lösenordet slutar fungera. Det nya blir ${pw}.`, 'Byt lösenord', () => { adminCall({action: 'reset', user_id: id, password: pw}).then(() => { ADM.msg = `Nytt startlösenord för ${p.username}: ${pw}`; ADM.copy = `WineVault\nAnvändarnamn: ${p.username}\nNytt startlösenord: ${pw}`; loadAdmin(); }, err => { ADM.msg = 'Kunde inte byta lösenord: ' + err.message; ADM.copy = null; renderOv(); }); }); break; }
     case 'admCopy': navigator.clipboard && navigator.clipboard.writeText(ADM.copy || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
     case 'tab': if (v === 'forv' && UI.tab === 'forv' && !UI.wine && !UI.settings) { navReset(); UI.section = null; UI.wall = null; UI.flash = []; }
+                // Lämnar man Lägg till medan skanningen väntar på en streckkod börjar Lägg till om från början nästa gång.
+                if (UI.tab === 'add' && v !== 'add' && UI.add && UI.add.step === 'scan' && !UI.add.ean) { UI.add = null; CAM.err = ''; }
                 UI.tab = v; UI.ov = null; UI.wine = null; UI.settings = false; if (v !== 'forv') { UI.sel = null; UI.placing = null; } if (v === 'add' && !UI.add) UI.add = null; render(); window.scrollTo(0, 0); break;
     case 'settings': UI.settings = true; renderOv(); break;
     case 'closeSettings': UI.settings = false; render(); break;
