@@ -1260,7 +1260,7 @@ async function startCam() {
   if (CAM.starting) return; CAM.starting = true; CAM.err = '';
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-    const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    const st = await openCam(camPref());
     if (!scanActive()) { st.getTracks().forEach(t => t.stop()); CAM.starting = false; return; }
     CAM.stream = st; CAM.track = st.getVideoTracks()[0];
     try { const c = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {}; CAM.canTorch = !!c.torch; } catch (e) { CAM.canTorch = false; }
@@ -1276,6 +1276,52 @@ async function startCam() {
     render();
   }
   CAM.starting = false;
+}
+function camPref() { try { return localStorage.getItem('wv_cam') || ''; } catch (e) { return ''; } }
+async function openCam(devId) {
+  const base = {width: {ideal: 1280}, height: {ideal: 720}};
+  if (devId) { try { return await navigator.mediaDevices.getUserMedia({video: {...base, deviceId: {exact: devId}}, audio: false}); } catch (e) { try { localStorage.removeItem('wv_cam'); } catch (x) {} } }
+  return navigator.mediaDevices.getUserMedia({video: {...base, facingMode: {ideal: 'environment'}}, audio: false});
+}
+function hasTorch(tr) { try { const c = tr.getCapabilities ? tr.getCapabilities() : {}; return !!c.torch; } catch (e) { return false; } }
+async function tryTorch(tr, on) {
+  // Olika telefoner vill ha olika sätt: prova i tur och ordning och kontrollera att lampan faktiskt bytte läge.
+  const is = () => { try { return tr.getSettings().torch === on; } catch (e) { return false; } };
+  if (!hasTorch(tr) && 'ImageCapture' in window) { try { await new ImageCapture(tr).getPhotoCapabilities(); } catch (e) {} }
+  if (!hasTorch(tr)) return !on;
+  try { await tr.applyConstraints({advanced: [{torch: on}]}); if (is()) return true; } catch (e) {}
+  try { await tr.applyConstraints({torch: on}); if (is()) return true; } catch (e) {}
+  try { await tr.applyConstraints({advanced: [{fillLightMode: on ? 'flash' : 'off', torch: on}]}); if (is()) return true; } catch (e) {}
+  return false;
+}
+// Telefoner med flera bakre kameror: webbläsaren väljer ibland en lins utan lampa. Leta upp den som har lampa.
+async function findTorchCam() {
+  const cur = CAM.track && CAM.track.getSettings ? CAM.track.getSettings().deviceId : '';
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId !== cur); } catch (e) { return false; }
+  const front = /front|fram|user|selfie/i;
+  devs.sort((a, b) => (front.test(a.label) ? 1 : 0) - (front.test(b.label) ? 1 : 0));
+  if (!devs.length) return false;
+  toast('Letar efter kameran med lampa …');
+  const keepTimer = CAM.timer; clearInterval(CAM.timer); CAM.timer = null;
+  CAM.stream.getTracks().forEach(t => t.stop());
+  for (const d of devs) {
+    if (front.test(d.label)) continue;
+    let st = null;
+    try { st = await navigator.mediaDevices.getUserMedia({video: {deviceId: {exact: d.deviceId}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); } catch (e) { continue; }
+    const tr = st.getVideoTracks()[0];
+    await new Promise(r => setTimeout(r, 300));
+    if (hasTorch(tr) && await tryTorch(tr, true)) {
+      CAM.stream = st; CAM.track = tr; CAM.canTorch = true; CAM.torch = true;
+      try { localStorage.setItem('wv_cam', d.deviceId); } catch (e) {}
+      CAM.timer = setInterval(scanTick, 220); attachCam(); return true;
+    }
+    st.getTracks().forEach(t => t.stop());
+  }
+  // Ingen hittades: öppna den vanliga kameran igen.
+  try { const st = await openCam(cur); CAM.stream = st; CAM.track = st.getVideoTracks()[0]; } catch (e) {}
+  if (keepTimer !== null) CAM.timer = setInterval(scanTick, 220);
+  attachCam(); return false;
 }
 function stopCam() {
   clearInterval(CAM.timer); clearInterval(CAM.lightT); CAM.timer = CAM.lightT = null;
@@ -1318,12 +1364,16 @@ function lightTick() {
   if (sum / (d.length / 4) < (SENS[S.settings.sens] || 55)) setTorch(true);
 }
 async function setTorch(on, manual) {
-  if (!CAM.track) return;
+  if (!CAM.track || CAM.torchBusy) return;
+  CAM.torchBusy = true;
   if (manual && !on) CAM.manualOff = true;
-  try { await CAM.track.applyConstraints({advanced: [{torch: on}]}); CAM.torch = on; CAM.canTorch = true; }
-  catch (e) {
+  let ok = await tryTorch(CAM.track, on);
+  if (!ok && on && manual && !/iPhone|iPad|iPod/.test(navigator.userAgent)) ok = await findTorchCam();
+  CAM.torchBusy = false;
+  if (ok) { CAM.torch = on; CAM.canTorch = true; CAM.noTorch = false; }
+  else {
     CAM.torch = false;
-    if (manual) { CAM.noTorch = true; toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Den här iPhone-versionen låter inte webbappar tända lampan. Lys på etiketten med något annat, eller skriv in siffrorna.' : 'Lampan gick inte att tända på den här telefonen.'); }
+    if (manual) { CAM.noTorch = true; toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Den här iPhone-versionen låter inte webbappar tända lampan. Lys på etiketten med något annat, eller skriv in siffrorna.' : 'Ingen av telefonens kameror lät appen tända lampan. Använd gärna Chrome, och se till att ingen annan app använder kameran.'); }
   }
   attachCam();
 }
@@ -1431,7 +1481,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.5.5';
+const APP_VERSION = '3.5.6';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
