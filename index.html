@@ -284,6 +284,17 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .tabs .tab svg{position:static;transform:none;width:26px;height:26px;color:currentColor}
 .tabs .tab.on{background:#1D2E24;border-color:var(--acc);color:#fff;box-shadow:none}
 .tabs .tab .badge{top:2px;right:16px}
+/* Platsväljare i rubriken */
+.phead{display:flex;align-items:center;gap:6px;min-width:0;text-align:left}
+.phead h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;font-size:26px}
+.plain{display:flex;flex-direction:column;gap:10px}
+.plain .stile .sdots{grid-template-columns:repeat(12,1fr);gap:4px}
+.phead svg{width:22px;height:22px;flex:none;color:var(--mut)}
+.pline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 0;margin:-2px 0 14px;font-size:15px}
+.pline .legend{margin-left:auto;padding:0;font-size:14px}
+.plrow{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border-radius:12px;padding:12px;border:1.5px solid transparent;min-height:60px}
+.plrow.on{background:#1D2E24;border-color:var(--acc)}.plrow svg{width:22px;height:22px;flex:none}
+.plic{color:var(--mut);display:flex}.plrow.on .plic,.plrow.on>svg{color:var(--acc2)}
 /* Lager i butik */
 .stk{margin-bottom:12px}.stk.on{border:1.5px solid var(--acc)}
 .stk b{font-size:15px}
@@ -306,6 +317,7 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .spin{width:36px;height:36px;margin:0 auto;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc2);animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .sbhero{height:300px;background:#2A2326}
+.outcard{margin-top:12px;border:1px dashed #6b5d60}
 .bestcard{border:1px solid var(--acc)}
 .sbhit{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
 .sbhit-pic{width:44px;height:64px;flex:none;display:flex;align-items:center;justify-content:center}
@@ -380,6 +392,7 @@ const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti
 /* ---------- ikoner ---------- */
 const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
+  chevDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
   store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>`,
   shelf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 9h14M5 15h14"/></svg>`,
   bottleO: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5h3v4.2c0 .9 2.5 2.1 2.5 5.3V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20v-8c0-3.2 2.5-4.4 2.5-5.3z"/></svg>`,
@@ -777,11 +790,12 @@ function render() {
 function curPlace() { let p = S.places.find(x => x.id === UI.place); if (!p) { p = S.places[0] || null; UI.place = p ? p.id : null; } return p; }
 function vForv() {
   const p = curPlace();
-  let h = `<div class="top">${UI.section || UI.wall ? `<button class="ib" data-a="navBack" aria-label="Tillbaka">${IC.back}</button>` : ''}<h1 class="sp serif">Förvaring</h1><div class="row">${UI.edit ? `<button class="pill" data-a="editToggle">${IC.check} Klar</button>` : `${S.places.length && (!cloud() || CANLAYOUT) ? `<button class="ib" data-a="editToggle" aria-label="Redigera förvaringen">${IC.edit}</button>` : ''}<button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button>`}</div></div>`;
+  let h = `<div class="top">${UI.section || UI.wall ? `<button class="ib" data-a="navBack" aria-label="Tillbaka">${IC.back}</button>` : ''}${S.places.length ? `<button class="sp phead" data-a="placeSheet" aria-label="Byt eller lägg till förvaring"><h1 class="serif">${esc(p.name)}</h1>${IC.chevDown}</button>` : '<h1 class="sp serif">Förvaring</h1>'}<div class="row">${UI.edit ? `<button class="pill" data-a="editToggle">${IC.check} Klar</button>` : `${S.places.length && (!cloud() || CANLAYOUT) ? `<button class="ib" data-a="editToggle" aria-label="Redigera förvaringen">${IC.edit}</button>` : ''}<button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button>`}</div></div>`;
   if (!S.places.length) {
     return h + `<div class="empty">${IC.barrel}<h2>Bygg din första förvaringsplats</h2><p class="mut">Skapa till exempel "Källaren" och lägg in dina vinställ, så att appen ser ut som det gör när du kliver in.</p><div class="list" style="max-width:320px;margin:20px auto 0"><button class="btn pri full" data-a="newPlace">Skapa förvaringsplats ${IC.plus}</button><button class="btn full" data-a="sample">Prova med exempeldata</button></div></div>`;
   }
-  h += `<div class="chips">${S.places.map(x => `<button class="chip${x.id === p.id ? ' on' : ''}" data-a="place" data-id="${x.id}">${esc(x.name)}</button>`).join('')}${!cloud() || CANLAYOUT ? `<button class="chip" data-a="newPlace">+ Förvaring</button>` : ''}</div>`;
+  if (!UI.section && !UI.wall && !UI.edit) { let n = 0, cap = 0; const bt = {}; p.sections.forEach(x => { const c = sectionCount(x); n += c.n; cap += c.cap; x.racks.forEach(r => bottlesIn(r.id).forEach(b => { const t = (wineOf(b) || {}).type || 'rott'; bt[t] = (bt[t] || 0) + 1; })); });
+    h += `<div class="pline"><b>${n} ${n === 1 ? 'flaska' : 'flaskor'}</b><span class="mut"> · ${Math.max(0, cap - n)} lediga</span><span class="legend">${Object.keys(TYPE).filter(t => bt[t]).map(t => `<span><i style="background:${esc(typeColor(t))}"></i>${bt[t]}</span>`).join('')}</span></div>`; }
   if (UI.edit && (UI.section || UI.wall)) h += `<div class="editbar"><div class="sp"><b>Redigeringsläge</b><div class="sm">Här möblerar du om ställ. Flaskorna följer med.</div></div><button class="btn pri" data-a="editToggle">Klar ${IC.check}</button></div>`;
   const pr = pendingRatings().filter(h => !h.snooze)[0];
   if (pr && S.settings.remindRating && !UI.edit && !UI.sel && !UI.section && !(cloud() && ROLE === 'reader')) {
@@ -799,19 +813,19 @@ const wallOf = s => WALLS[s.wall] ? s.wall : 'right';
 const wallSecs = (p, w) => p.sections.filter(s => wallOf(s) === w);
 const viewOrder = (p, w) => { const a = wallSecs(p, w); return w === 'right' ? a.slice().reverse() : a; };
 function selWine() { return UI.sel ? wineOf(S.bottles.find(b => b.id === UI.sel) || {}) : null; }
-function slotDots(s) {
+function slotDots(s, lim) {
   const {n, cap} = sectionCount(s);
   const bs = s.racks.flatMap(r => bottlesIn(r.id));
-  const max = Math.min(cap, 27), shown = Math.min(bs.length, max);
+  const max = Math.min(cap, lim || 27), shown = Math.min(bs.length, max);
   let h = bs.slice(0, shown).map(b => `<i class="sd" style="background:${esc(typeColor((wineOf(b) || {}).type))}"></i>`).join('');
   h += '<i class="sd e"></i>'.repeat(Math.max(0, max - shown));
   return `<span class="sdots">${h}</span>${cap > max ? `<span class="sm mut">+${cap - max} platser till</span>` : ''}`;
 }
-function secTile(s, selW) {
+function secTile(s, selW, lim) {
   const {n, cap} = sectionCount(s), w = wallOf(s);
   const hl = selW && s.racks.some(r => freeSlots(r, selW).length);
   if (UI.edit) return `<button class="stile ed w-${w}" data-a="openSection" data-id="${s.id}" data-sid="${s.id}" data-name="${esc(s.name)}"><span class="grip" aria-hidden="true">⠿</span><span class="sp"><b>${esc(s.name)}</b><span class="sm mut">${cap} platser</span></span></button>`;
-  return `<button class="stile w-${w}${hl ? ' hl' : ''}" data-a="openSection" data-id="${s.id}" data-sid="${s.id}" data-name="${esc(s.name)}"><span class="sh"><b>${esc(s.name)}</b><span class="sm mut">${n ? `${n} av ${cap}` : `${cap} lediga`}</span></span>${slotDots(s)}</button>`;
+  return `<button class="stile w-${w}${hl ? ' hl' : ''}" data-a="openSection" data-id="${s.id}" data-sid="${s.id}" data-name="${esc(s.name)}"><span class="sh"><b>${esc(s.name)}</b><span class="sm mut">${n ? `${n} av ${cap}` : `${cap} lediga`}</span></span>${slotDots(s, lim)}</button>`;
 }
 function vSections(p) {
   const selW = selWine(), E = UI.edit;
@@ -819,7 +833,12 @@ function vSections(p) {
   p.sections.forEach(s => { const c = sectionCount(s); n += c.n; cap += c.cap; s.racks.forEach(r => bottlesIn(r.id).forEach(b => { const t = (wineOf(b) || {}).type || 'rott'; byType[t] = (byType[t] || 0) + 1; })); });
   let h = '';
   if (E) h += `<div class="hintbox">${IC.move}<span>Håll in en sektion och dra den dit den står i verkligheten. Flaskorna följer med.</span></div><div class="row" style="margin:4px 0 14px"><h2 class="sp" style="margin:0;font-size:24px">${esc(p.name)}</h2><button class="ib" data-a="renamePlace" aria-label="Byt namn">${IC.edit}</button><button class="ib dan" data-a="deletePlace" aria-label="Ta bort ${esc(p.name)}">${IC.trash}</button></div>`;
-  else h += `<div class="psum"><div class="sp"><div class="mut">${esc(p.name)}</div><div class="big"><b>${n} ${n === 1 ? 'flaska' : 'flaskor'}</b> <span class="mut">· ${Math.max(0, cap - n)} lediga</span></div></div><div class="legend">${Object.keys(TYPE).filter(t => byType[t]).map(t => `<span><i style="background:${esc(typeColor(t))}"></i>${byType[t]}</span>`).join('')}</div></div>${UI.sel ? '<p class="sm acc" style="margin:0 0 8px">Gröna sektioner har lediga platser.</p>' : ''}`;
+  else if (UI.sel) h += '<p class="sm acc" style="margin:0 0 8px">Gröna sektioner har lediga platser.</p>';
+  // Vinkyl/skåp: sparas inte som egen typ i databasen, så en plats där alla sektioner är fristående räknas som en sådan.
+  if (p.kind ? p.kind !== 'cellar' : (p.sections.length && p.sections.every(x => x.wall === 'free'))) {
+    // Vinkyl, skåp och annat: inget rum, bara sektionerna.
+    return h + `<div class="plain">${p.sections.map(x => secTile(x, selW, 72)).join('')}${E ? '<button class="addsec2" data-a="newSection" data-v="free">+ Sektion</button>' : ''}</div>`;
+  }
   const col = w => {
     const secs = wallSecs(p, w).slice().reverse();
     if (!secs.length && E) return `<div class="rmcol empty" data-wall="${w}" data-axis="y" data-rev="1"><button class="wzone v" data-a="newSection" data-v="${w}"><span class="pl">+</span><span class="vt">${WALLS[w].toUpperCase()}</span></button></div>`;
@@ -1096,8 +1115,11 @@ function ovBody(o) {
   const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
   if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
   if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
+  if (o.k === 'places') { const can = !cloud() || CANLAYOUT;
+    return hd('Dina förvaringar') + `<div class="list">${S.places.map(x => { let n = 0; x.sections.forEach(z => n += sectionCount(z).n); const on = x.id === curPlace().id; return `<button class="plrow${on ? ' on' : ''}" data-a="placePick" data-id="${x.id}"><span class="plic">${IC.shelf}</span><span class="sp" style="text-align:left"><b>${esc(x.name)}</b><span class="sm mut" style="display:block">${n} ${n === 1 ? 'flaska' : 'flaskor'} · ${x.sections.length} ${x.sections.length === 1 ? 'sektion' : 'sektioner'}</span></span>${on ? IC.check : ''}</button>`; }).join('')}${can ? `<button class="addsec2" style="margin-top:4px" data-a="newPlace">+ Lägg till förvaring</button>` : ''}</div>`; }
+  if (o.k === 'newplace') return hd('Ny förvaring') + `<label class="lbl" for="npn" style="margin-top:0">Namn</label><input id="npn" value="${esc(o.name || '')}" placeholder="${esc((PTPL[o.tpl] || PTPL.cellar).ph)}" autofocus><span class="lbl">Typ</span><div class="chips">${Object.entries(PTPL).map(([k, t]) => `<button class="chip${o.tpl === k ? ' on' : ''}" data-a="npTpl" data-v="${k}">${t.n}</button>`).join('')}</div><p class="sm mut">${(PTPL[o.tpl] || PTPL.cellar).d}</p><button class="btn pri full" data-a="npCreate">Skapa ${IC.plus}</button>`;
   if (o.k === 'storepick') return hd('Välj din butik') + `<div class="row"><input id="stq" class="sp" value="${esc(o.q || '')}" placeholder="Lidköping" enterkeyhint="search" autofocus><button class="btn pri" data-a="storeSearch">Sök ${IC.search}</button></div>${o.busy ? '<p class="mut">Söker …</p>' : ''}${o.err ? `<p class="sm" style="color:var(--danger)">${esc(o.err)}</p>` : ''}${o.list ? (o.list.length ? `<div class="list" style="margin-top:10px">${o.list.map((x, i) => `<button class="srow" style="width:100%;text-align:left" data-a="storeChoose" data-v="${i}"><span class="tx">${esc(x.name)}<small>${esc([x.address, x.city].filter(Boolean).join(', '))}</small></span>${S.settings.store && S.settings.store.id === x.id ? IC.check : ''}</button>`).join('')}</div>` : '<p class="mut">Inga butiker hittades.</p>') : '<p class="sm mut">Skriv ort eller butikens namn.</p>'}`;
-  if (o.k === 'sbtest') return hd('Testa Systembolaget') + `<p class="sm mut" style="margin-top:0">Skriv en streckkod, ett namn eller ett artikelnummer. Visar vad funktionen systembolaget svarar.</p><input id="sbt" value="${esc(o.q || '')}" placeholder="7312040017017 eller Barolo"><div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="sbTestRun">Testa</button><button class="btn sp" data-a="sbTestRaw">Visa rådata</button></div><button class="btn full" style="margin-top:8px" data-a="sbProbe">Felsök streckkod</button><details style="margin-top:8px"><summary class="sm">Egna adresser att prova</summary><textarea id="sbpaths" rows="5" style="margin-top:6px;font-size:13px" placeholder="/sb-api-mobile/v1/...{ean}">${esc(o.paths || '')}</textarea><p class="sm mut" style="margin:4px 0 0">En per rad. {ean} byts mot streckkoden. Lämna tomt för standardlistan.</p></details>${o.out ? `<pre class="sbout">${esc(o.out)}</pre><button class="btn full" data-a="sbTestCopy">Kopiera svaret ${IC.copy}</button>` : ''}`;
+  if (o.k === 'sbtest') return hd('Testa Systembolaget') + `<p class="sm mut" style="margin-top:0">Skriv en streckkod, ett namn eller ett artikelnummer. Visar vad funktionen systembolaget svarar.</p><input id="sbt" value="${esc(o.q || '')}" placeholder="7312040017017 eller Barolo"><div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="sbTestRun">Testa</button><button class="btn sp" data-a="sbTestRaw">Visa rådata</button></div><button class="btn full" style="margin-top:8px" data-a="sbProbe">Felsök streckkod</button><button class="btn full" style="margin-top:8px" data-a="vivTest">Testa Vivino (namn)</button><details style="margin-top:8px"><summary class="sm">Egna adresser att prova</summary><textarea id="sbpaths" rows="5" style="margin-top:6px;font-size:13px" placeholder="/sb-api-mobile/v1/...{ean}">${esc(o.paths || '')}</textarea><p class="sm mut" style="margin:4px 0 0">En per rad. {ean} byts mot streckkoden. Lämna tomt för standardlistan.</p></details>${o.out ? `<pre class="sbout">${esc(o.out)}</pre><button class="btn full" data-a="sbTestCopy">Kopiera svaret ${IC.copy}</button>` : ''}`;
   if (o.k === 'binfo') { const b = S.bottles.find(x => x.id === o.id), w = b && wineOf(b); if (!w) return hd('Flaska');
     const st = drinkStatus(w), t = TYPE[w.type] || {}, n = bottlesOf(w.id).length, flag = FLAGS[(w.country || '').trim()] || '';
     const line = (ic, txt) => txt ? `<div class="bi-l"><span aria-hidden="true">${ic}</span><span>${esc(txt)}</span></div>` : '';
@@ -1300,7 +1322,7 @@ async function sbCall(body) {
 }
 function sbToWine(p, ean) {
   const w = blankWine();
-  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', imgUrl2: p.imgUrl2 || '', sbId: p.sbId || '', organic: !!p.organic});
+  Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', imgUrl2: p.imgUrl2 || '', sbId: p.sbId || '', organic: !!p.organic, src: p.src || 'sb', vivinoUrl: p.vivinoUrl || '', rating: p.rating || null});
   const pp = p.profile || {}; w.profile = {body: pp.body || '', tannin: pp.tannin || '', sweet: pp.sweet || '', acid: pp.acid || ''};
   w.food = (p.food || []).filter(f => FOODS.includes(f));
   return w;
@@ -1334,11 +1356,25 @@ async function lookupEan(code) {
 async function sbSearchUi() {
   const q = ($('#sbq').value || '').trim(); if (q.length < 2) { toast('Skriv minst två tecken.'); return; }
   UI.add.q = q; UI.add.searched = true; UI.add.showAll = false; UI.add.state = 'searching'; render();
-  try { const r = await sbCall({action: 'search', q}); UI.add.products = (r && r.products) || []; UI.add.state = UI.add.products.length ? 'list' : 'nohit'; }
+  try { const r = await sbCall({action: 'search', q}); UI.add.products = (r && r.products) || []; UI.add.dym = r && r.didYouMean && r.didYouMean.toLowerCase() !== q.toLowerCase() ? r.didYouMean : ''; UI.add.state = UI.add.products.length ? 'list' : 'nohit'; }
   catch (e) { UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte installerad i Supabase än.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Sökningen misslyckades: ' + e.message); }
   render();
 }
 // Skannat vin: bild först, sedan uppgifterna. Därifrån Lägg till (kategorier, antal, plats) eller Ändra uppgifter.
+async function vivinoUi() {
+  const el = $('#sbq'); const q = ((el && el.value) || UI.add.q || (UI.add.off ? [UI.add.off.brand, UI.add.off.name].filter(Boolean).join(' ') : '')).trim();
+  if (q.length < 2) { toast('Skriv vinets namn i sökrutan först.'); if (el) el.focus(); return; }
+  UI.add.q = q; UI.add.state = 'searching'; render();
+  try { const r = await sbCall({action: 'vivino', q}); UI.add.vproducts = (r && r.products) || []; UI.add.vtried = (r && r.tried) || []; UI.add.state = UI.add.vproducts.length ? 'viv' : 'vnohit'; }
+  catch (e) { UI.add.state = 'error'; UI.add.err = e.missing ? 'Funktionen systembolaget är inte uppdaterad i Supabase.' : (isNetErr(e) ? 'Ingen uppkoppling.' : 'Vivino svarade inte: ' + e.message); }
+  render();
+}
+async function vivinoPick(i) {
+  const p = UI.add.vproducts[i]; if (!p) return;
+  const keep = {...UI.add}; UI.add.state = 'looking'; UI.add.lookName = p.name; render();
+  let full = p; try { const r = await sbCall({action: 'vivinoWine', wineId: p.vivinoWineId, data: p}); if (r && r.product) full = r.product; } catch (e) {}
+  UI.add = keep; openSbForm(full); toast('Hämtat från Vivino.');
+}
 function vSbView(a) {
   const w = a.w, p = w.profile || {}, st = drinkStatus(w), flag = FLAGS[(w.country || '').trim()] || '';
   const prof = profKeys(w).filter(([k]) => p[k] !== undefined && p[k] !== '' && p[k] !== null);
@@ -1355,7 +1391,7 @@ function vSbView(a) {
   ${(w.food || []).length ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Passar till</h3><div class="chk">${w.food.map(f => `<span class="chip on" style="pointer-events:none">${esc(f)}</span>`).join('')}</div></div>` : ''}
   ${w.desc ? `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">Beskrivning</h3><p style="margin:0" class="mut">${esc(w.desc)}</p></div>` : ''}
   <div class="card" style="margin-bottom:12px"><dl class="facts">${facts.map(([x, y]) => `<dt>${x}</dt><dd>${esc(y)}</dd>`).join('')}</dl></div>
-  <p class="sm mut" style="text-align:center">Uppgifterna kommer från Systembolaget.</p>`;
+  <p class="sm mut" style="text-align:center">${w.src === 'vivino' ? `Uppgifterna kommer från Vivino${w.rating ? ` (betyg ${(+w.rating).toFixed(1)})` : ''} och kan vara på engelska. Kontrollera innan du sparar.${w.vivinoUrl ? ` <a class="acc" href="${esc(w.vivinoUrl)}" target="_blank" rel="noopener">Öppna hos Vivino ›</a>` : ''}` : 'Uppgifterna kommer från Systembolaget.'}</p>`;
 }
 function vScan(a) {
   const st = a.state || 'cam';
@@ -1366,17 +1402,20 @@ function vScan(a) {
   let body = '';
   if (st === 'cam' && CAM.err) body = `<p class="note" role="alert">${esc(CAM.err)}</p>`;
   else if (st === 'cam') body = `<div class="scanbox"><video id="cam" playsinline muted autoplay></video><div class="scanframe" aria-hidden="true"><i></i></div><button id="torchBtn" class="torch" data-a="torch" aria-label="Ficklampa" aria-pressed="false" hidden>${IC.light}</button></div><p class="sm mut" style="text-align:center;margin:10px 0 0">Håll streckkoden inom ramen.</p>`;
-  else if (st === 'looking' || st === 'searching') body = `<div class="card" style="text-align:center;padding:28px"><div class="spin" aria-hidden="true"></div><p style="margin:12px 0 0">${st === 'looking' ? `Hämtar ${esc(a.ean)} från Systembolaget …` : 'Söker …'}</p></div>`;
+  else if (st === 'looking' || st === 'searching') body = `<div class="card" style="text-align:center;padding:28px"><div class="spin" aria-hidden="true"></div><p style="margin:12px 0 0">${st === 'looking' ? (a.lookName ? `Hämtar ${esc(a.lookName)} …` : `Hämtar ${esc(a.ean)} från Systembolaget …`) : 'Söker …'}</p></div>`;
   else if (st === 'known') body = `<div class="card"><div class="sm mut">Finns redan i din förvaring · ${esc(a.ean)}</div><div class="wn">${esc(known.name)} ${esc(known.vintage || '')}</div>${drunk ? `<div class="sm acc">Avnjuten ${esc(drunk.date)} ${ratingText(drunk)}</div>` : ''}<div class="row wrap" style="margin-top:10px"><button class="btn pri" data-a="moreBottles" data-id="${known.id}">Lägg till fler flaskor ${IC.plus}</button><button class="btn" data-a="openWine" data-id="${known.id}">Visa vin</button></div></div><button class="btn full" style="margin-top:10px" data-a="rescan">Skanna en annan ${IC.scan}</button>`;
   else if (st === 'list' && a.products[0] && a.products[0].best && !a.showAll) { const p = a.products[0];
     body = `<div class="card bestcard"><div class="sm acc">Bästa träff${a.off ? ` för "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}"` : ''}</div><div class="sbhit" style="margin-top:8px"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="">` : bottleArt(typeColor(p.type))}</span><span class="sp"><b style="display:block">${esc(p.name)}</b><span class="sm mut">${esc([p.producer, p.vintage, p.price ? p.price + ' kr' : '', p.artnr ? 'nr ' + p.artnr : ''].filter(Boolean).join(' · '))}</span></span></div><p style="margin:12px 0 0">Är det här rätt vin?</p><div class="row" style="margin-top:10px"><button class="btn pri sp" data-a="sbPick" data-v="0">Ja, bekräfta ${IC.check}</button>${a.products.length > 1 ? `<button class="btn sp" data-a="sbAll">Visa alla ${a.products.length}</button>` : ''}</div></div>`; }
   else if (st === 'list') body = `<p class="mut" style="margin:4px 0 10px">${a.off && !a.searched ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt ${esc(a.off.src || 'Open Food Facts')}. Här är Systembolagets träffar` : a.q ? `Träffar för "${esc(a.q)}"` : `Flera viner matchar ${esc(a.ean)}`}. Välj rätt:</p><div class="list">${list}</div>`;
+  else if (st === 'viv') body = `<p class="mut" style="margin:4px 0 10px">Träffar hos <b>Vivino</b>${a.vtried && a.vtried.length ? ` (sökte på "${esc(a.vtried[a.vtried.length - 1])}")` : ''}. Välj rätt:</p><div class="list">${(a.vproducts || []).map((p, i) => `<button class="card sbhit" data-a="vivPick" data-v="${i}"><span class="sbhit-pic">${p.imgUrl ? `<img src="${esc(p.imgUrl)}" alt="" loading="lazy">` : bottleArt(typeColor(p.type))}</span><span class="sp" style="text-align:left"><span class="sm mut" style="display:block">${esc([TYPE[p.type] ? TYPE[p.type].s : '', p.country, p.region].filter(Boolean).join(' · '))}</span>${p.best ? '<span class="stag on" style="margin-bottom:4px">Bästa träff</span>' : ''}<b style="display:block">${esc(p.name)} ${esc(p.vintage || '')}</b><span class="sm mut" style="display:block">${esc(p.producer || '')}${p.rating ? ` · ★ ${(+p.rating).toFixed(1)}${p.ratings ? ` (${p.ratings} betyg)` : ''}` : ''}</span></span>›</button>`).join('')}</div><p class="sm mut">Källa: Vivino. Uppgifterna kan vara på engelska.</p>`;
+  else if (st === 'vnohit') body = `<div class="card"><p class="mut" style="margin:0">Vivino hittade inte heller något för "${esc(a.q)}". Prova ett kortare namn, till exempel bara producenten, eller fyll i själv.</p></div>`;
   else if (st === 'none') body = `<div class="card"><h3>Hittade inget på streckkoden</h3><p class="mut" style="margin:0">${a.off ? `Streckkoden hör till "${esc([a.off.brand, a.off.name].filter(Boolean).join(' '))}" enligt ${esc(a.off.src || 'Open Food Facts')}, men Systembolaget hittade inget med det namnet.` : `${esc(a.ean)} finns varken hos Systembolaget, Open Food Facts eller UPCitemdb.`} Sök på namnet från etiketten nedan, eller fyll i själv.</p></div>`;
-  else if (st === 'nohit') body = `<div class="card"><p class="mut" style="margin:0">Inga viner hittades för "${esc(a.q)}". Prova ett annat ord eller artikelnumret.</p></div>`;
+  else if (st === 'nohit') body = `<div class="card"><p class="mut" style="margin:0">Inga viner hittades hos Systembolaget för "${esc(a.q)}". Prova ett annat ord eller artikelnumret.</p>${a.dym ? `<button class="btn" style="margin-top:10px" data-a="sbDym">Menade du: ${esc(a.dym)}?</button>` : ''}</div>`;
   else if (st === 'error') body = `<div class="card"><h3>Det gick inte att hämta</h3><p class="mut" style="margin:0">${esc(a.err || '')}</p></div>`;
   const manual = st === 'cam' ? `<details class="card" style="margin-top:12px"${CAM.err ? ' open' : ''}><summary>Skriv in streckkoden</summary><div class="row" style="margin-top:10px"><input id="ean" class="sp" inputmode="numeric" autocomplete="off" placeholder="7312040017017" value="${esc(a.ean || '')}"><button class="btn pri" data-a="eanGo">Hämta</button></div></details>` : '';
+  const outside = SB && ['none', 'nohit', 'list', 'vnohit', 'error'].includes(st) ? `<div class="card outcard"><b>Hittar du inte vinet?</b><p class="sm mut" style="margin:4px 0 10px">Försök med andra ord i sökrutan, eller sök utanför Systembolaget.</p><div class="row wrap"><button class="btn sp" data-a="focusSbq">Andra ord ${IC.edit}</button><button class="btn pri sp" data-a="vivSearch">Sök hos Vivino ${IC.search}</button></div></div>` : st === 'viv' ? '' : '';
   const tail = st === 'known' ? '' : `${st !== 'cam' && SB ? search : ''}<div class="row wrap" style="margin-top:12px">${st !== 'cam' || CAM.err ? `<button class="btn sp" data-a="rescan">Skanna igen ${IC.scan}</button>` : ''}<button class="btn sp" data-a="manualForm" >Fyll i själv ${IC.edit}</button></div>`;
-  return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${tail}`;
+  return `<button class="btn ghost" data-a="addBack">${IC.back} Tillbaka</button><h2 style="margin:10px 0 10px">Skanna streckkod</h2>${body}${manual}${st === 'cam' && SB ? search : ''}${outside}${tail}`;
 }
 
 /* ---------- lager i min butik ---------- */
@@ -1509,7 +1548,7 @@ function vAdmin() {
     <p class="sm mut" style="margin-bottom:0">Personen byter lösenord första gången hen loggar in. Lägg sedan till hen i ett hushåll ovan.</p></div>
   </div></div>`;
 }
-const WRITE_ACTS = new Set(['deleteWine','newPlace','sample','deletePlace','newSection','newRack','dim','rackUp','rackDown','rackTo','deleteRack','renameRack','placeOne','putHere','startMove','quickRate','dismissRemind','drinkSave','drinkWine','drinkBottle','removeBottle','histDelete','histRestore','buyToggle','saveWine','moreBottles','editWine','winSave','winClear','doImport','wipe','addMode','setWall','secMove','renamePlace','renameSection','deleteSection','eanGo','formNext']);
+const WRITE_ACTS = new Set(['npCreate','deleteWine','newPlace','sample','deletePlace','newSection','newRack','dim','rackUp','rackDown','rackTo','deleteRack','renameRack','placeOne','putHere','startMove','quickRate','dismissRemind','drinkSave','drinkWine','drinkBottle','removeBottle','histDelete','histRestore','buyToggle','saveWine','moreBottles','editWine','winSave','winClear','doImport','wipe','addMode','setWall','secMove','renamePlace','renameSection','deleteSection','eanGo','formNext']);
 function remapIds(d) {
   const m = {}; const n = id => (id == null ? id : (m[id] = m[id] || uid()));
   const out = merge(d);
@@ -1546,7 +1585,21 @@ window.addEventListener('popstate', () => {
   if (UI.tab === 'forv' && (UI.section || UI.wall)) navBack();
 });
 /* ---------- handlingar ---------- */
-function newPlace() { UI.ov = {k:'text', title:'Namn på förvaringsplatsen', ph:'Källaren', ok:'Skapa', fn: v => { const p = {id: uid(), name: v, sections: []}; S.places.push(p); UI.place = p.id; UI.section = null; UI.edit = true; }}; renderOv(); }
+const PTPL = {
+  cellar: {n:'Källare', ph:'Vinkällare', d:'Ett rum med väggar och dörr. Du bygger sektionerna längs väggarna själv.'},
+  fridge: {n:'Vinkyl', ph:'Vinkyl i köket', d:'En sektion med ett rutnät på 6 × 6 platser. Du kan ändra storleken efteråt.'},
+  cabinet: {n:'Skåp', ph:'Vinskåp', d:'En sektion med ett rutnät på 4 × 4 platser. Du kan ändra storleken efteråt.'},
+  other: {n:'Annat', ph:'Förrådet', d:'En sektion med fri förvaring för 12 flaskor, till exempel lådor.'}
+};
+function newPlace() { UI.settings = false; UI.ov = {k:'newplace', tpl:'cellar', name:''}; renderOv(); }
+function createPlace(name, tpl) {
+  const p = {id: uid(), name, kind: tpl, sections: []}; S.places.push(p);
+  UI.place = p.id; UI.section = null; UI.wall = null; UI.tab = 'forv';
+  const grid = (x, y) => ({id: uid(), name: '', kind:'grid', x, y});
+  if (tpl === 'cellar') { UI.edit = true; return; }
+  const s = {id: uid(), name, wall:'free', racks: [tpl === 'fridge' ? grid(6, 6) : tpl === 'cabinet' ? grid(4, 4) : {id: uid(), name:'Fri förvaring', kind:'free', cap:12}]};
+  p.sections.push(s); UI.section = s.id;
+}
 function moveBottle(bid, loc) {
   const b = S.bottles.find(x => x.id === bid); if (!b) return;
   const prev = b.loc ? {...b.loc} : null; b.loc = loc;
@@ -1650,7 +1703,7 @@ document.addEventListener('change', e => {
     img.src = url;
   }
 });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'stq') { e.preventDefault(); act('storeSearch'); return; } if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'npn') { e.preventDefault(); act('npCreate'); return; } if (e.target.id === 'stq') { e.preventDefault(); act('storeSearch'); return; } if (e.target.id === 'sbq') { e.preventDefault(); act('sbSearch'); } else if (e.target.id === 'ean') { e.preventDefault(); act('eanGo'); } else if (e.target.id === 'sbt') { e.preventDefault(); act('sbTestRun'); } });
 document.addEventListener('submit', e => { if (e.target.id === 'wform') { e.preventDefault(); act('formNext'); } else if (e.target.id === 'loginf') { e.preventDefault(); doLogin(); } else if (e.target.id === 'pwf') { e.preventDefault(); doPw(); } });
 document.addEventListener('scroll', e => {
   if (e.target && e.target.id === 'slides') { const sl = e.target, i = Math.round(sl.scrollLeft / sl.clientWidth); document.querySelectorAll('#pips i').forEach((p, j) => p.classList.toggle('on', i === j)); const nb = $('#introNext'); if (nb) nb.textContent = i >= INTRO.length - 1 ? 'Kom igång ✓' : 'Gå vidare ›'; }
@@ -1673,7 +1726,7 @@ function freeTap(t) {
 function act(a, id, v, t, e) {
   const o = UI.ov;
   if (cloud() && ROLE === 'reader' && (WRITE_ACTS.has(a) || (a === 'toggle' && t && ['buy','dbuy'].includes(t.dataset.k)) || (a === 'editToggle' && !UI.edit))) { toast('Du har bara läsbehörighet i det här hushållet.'); return; }
-  if (cloud() && !CANLAYOUT && ((a === 'editToggle' && !UI.edit) || ['newPlace','sample','deletePlace','wipe'].includes(a))) { toast('Bara ägaren kan ändra layouten. Be om layouträtt.'); return; }
+  if (cloud() && !CANLAYOUT && ((a === 'editToggle' && !UI.edit) || ['newPlace','npCreate','sample','deletePlace','wipe'].includes(a))) { toast('Bara ägaren kan ändra layouten. Be om layouträtt.'); return; }
   switch (a) {
     case 'logout': signOut(); break;
     case 'changePw': UI.settings = false; UI.pwVoluntary = true; UI.authErr = ''; UI.auth = 'pw'; render(); break;
@@ -1796,10 +1849,18 @@ function act(a, id, v, t, e) {
         const f = UI.add && UI.add.from; UI.add = null; UI.wine = null; UI.tab = f && f.tab && f.tab !== 'add' ? f.tab : 'viner';
         setTimeout(() => toast(`${w.name} togs bort`, () => { S.wines[id] = keep.w; keep.bs.sort((x, y) => x.i - y.i).forEach(({b, i}) => S.bottles.splice(Math.min(i, S.bottles.length), 0, b)); keep.hs.sort((x, y) => x.i - y.i).forEach(({h, i}) => S.history.splice(Math.min(i, S.history.length), 0, h)); if (keep.buy) S.buyAgain.push(id); }), 0);
       }, true); break; }
+    case 'placeSheet': UI.ov = {k:'places'}; renderOv(); break;
+    case 'placePick': UI.ov = null; act('place', id); break;
+    case 'npTpl': { const o2 = UI.ov; o2.name = ($('#npn').value || ''); o2.tpl = v; renderOv(); break; }
+    case 'npCreate': { const nm = ($('#npn').value || '').trim() || (PTPL[UI.ov.tpl] || PTPL.cellar).ph; const tp = UI.ov.tpl; UI.ov = null; createPlace(nm, tp); save(); render(); window.scrollTo(0, 0); toast(`${nm} är skapad.`); break; }
     case 'storePick': UI.settings = false; UI.ov = {k:'storepick', list:null}; renderOv(); break;
     case 'storeSearch': storeSearch(); break;
     case 'storeChoose': { const x = UI.ov.list[+v]; S.settings.store = {id: x.id, name: x.name, city: x.city}; S.settings.storeOn = true; for (const k in STOCK) delete STOCK[k]; save(); UI.ov = null; toast(`${x.name} är vald.`); render(); break; }
     case 'sbEdit': UI.add.step = 'form'; render(); window.scrollTo(0, 0); break;
+    case 'sbDym': { const el = $('#sbq'); if (el) el.value = UI.add.dym; sbSearchUi(); break; }
+    case 'vivSearch': vivinoUi(); break;
+    case 'vivPick': vivinoPick(+v); break;
+    case 'focusSbq': { const el = $('#sbq'); if (el) { el.focus(); el.select(); el.scrollIntoView({block:'center'}); } break; }
     case 'sbAll': UI.add.showAll = true; render(); break;
     case 'sbPick': openSbForm(UI.add.products[+v]); break;
     case 'rescan': UI.add = {step:'scan', ean:''}; CAM.err = ''; render(); break;
@@ -1808,6 +1869,7 @@ function act(a, id, v, t, e) {
     case 'sbTestCopy': navigator.clipboard && navigator.clipboard.writeText(UI.ov.out || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
     case 'sbTest': UI.settings = false; UI.ov = {k:'sbtest', out:''}; renderOv(); break;
     case 'sbTestRun': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall(/^\d{8,14}$/.test(q) ? {action:'ean', ean:q} : {action:'search', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
+    case 'vivTest': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall({action:'vivino', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => sbCall({action:'vivinoRaw', q}).then(r => { o2.out = 'Fel: ' + e.message + '\n' + JSON.stringify(r, null, 2); }, e2 => { o2.out = 'Fel: ' + e2.message; })).then(() => { if (UI.ov === o2) renderOv(); }); break; }
     case 'sbProbe': { const q = ($('#sbt').value || '').replace(/\D/g, ''); if (q.length < 8) { toast('Skriv in en streckkod först.'); return; } const o2 = UI.ov; o2.q = q; const pe = $('#sbpaths'); o2.paths = pe ? pe.value : ''; o2.out = 'Provar olika vägar, det tar några sekunder …'; renderOv(); sbCall({action:'probe', ean:q, paths: (o2.paths || '').split('\n').map(x => x.trim()).filter(Boolean)}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
     case 'sbTestRaw': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall({action:'raw', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
     case 'winEdit': UI.ov = {k:'win', id}; renderOv(); break;

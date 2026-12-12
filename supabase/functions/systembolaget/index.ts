@@ -164,6 +164,78 @@ async function fresh(cached: any): Promise<any> {
     return p ? normalize(p) : null;
   } catch (_) { return null; }
 }
+
+// ---------- Vivino (inofficiellt, används när Systembolaget saknar vinet) ----------
+const VIV = "https://www.vivino.com";
+const VUA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0", "Accept-Language": "sv-SE,sv;q=0.9,en;q=0.8" };
+const VTYPE: Record<number, string> = { 1: "rott", 2: "vitt", 3: "mouss", 4: "rose", 7: "sott", 24: "stark" };
+const VCOUNTRY: Record<string, string> = { France: "Frankrike", Italy: "Italien", Spain: "Spanien", Portugal: "Portugal", Germany: "Tyskland", Austria: "Österrike", "United States": "USA", Chile: "Chile", Argentina: "Argentina", Australia: "Australien", "New Zealand": "Nya Zeeland", "South Africa": "Sydafrika", Hungary: "Ungern", Greece: "Grekland", Lebanon: "Libanon", Sweden: "Sverige", Uruguay: "Uruguay", Slovenia: "Slovenien", Croatia: "Kroatien", Georgia: "Georgien", Romania: "Rumänien", Bulgaria: "Bulgarien", Switzerland: "Schweiz", Canada: "Kanada", Israel: "Israel", Moldova: "Moldavien" };
+const VFOOD: Record<string, string> = { Beef: "Nöt", Lamb: "Lamm", Pork: "Fläsk", Poultry: "Fågel", "Game (deer, venison)": "Vilt", Venison: "Vilt", Fish: "Fisk", "Lean fish": "Fisk", "Rich fish (salmon, tuna etc)": "Fisk", Shellfish: "Skaldjur", Pasta: "Pasta", Vegetarian: "Vegetariskt", "Mild and soft cheese": "Ost", "Mature and hard cheese": "Ost", "Goat's Milk Cheese": "Ost", "Blue cheese": "Ost", Aperitif: "Aperitif", Appetizers: "Aperitif", Sweet: "Dessert", "Fruity desserts": "Dessert" };
+const to12 = (v: unknown) => (typeof v === "number" && v > 0 ? String(Math.max(0, Math.min(12, Math.round((v - 1) / 4 * 12)))) : "");
+const vimg = (u: string) => (u ? (u.startsWith("//") ? "https:" + u : u) : "");
+function vivinoNorm(v: any, taste?: any) {
+  const w = v.wine ?? {}, region = w.region ?? {}, country = region.country?.name ?? region.country ?? "";
+  const st = taste?.structure ?? w.taste?.structure ?? {};
+  const flavor = (taste?.flavor ?? w.taste?.flavor ?? []).slice(0, 4).map((f: any) => (f.primary_keywords ?? []).slice(0, 2).map((k: any) => k.name).join(", ")).filter(Boolean);
+  const img = v.image?.variations?.bottle_large ?? v.image?.variations?.bottle_medium ?? v.image?.location ?? "";
+  const foods = (w.foods ?? []).map((f: any) => VFOOD[f.name]).filter(Boolean);
+  const grapes = (w.grapes ?? v.grapes ?? []).map((g: any) => g.name).filter(Boolean).join(", ");
+  const sweetWhite = ["vitt", "rose", "mouss", "sott"].includes(VTYPE[w.type_id] ?? "");
+  return {
+    src: "vivino", vivinoWineId: String(w.id ?? ""), vivinoVintageId: String(v.id ?? ""),
+    artnr: "", sbId: "", name: w.name ?? v.name ?? "", producer: w.winery?.name ?? "", vintage: v.year && v.year !== "N.V." ? String(v.year) : "",
+    type: VTYPE[w.type_id] ?? "rott", style: "", country: VCOUNTRY[country] ?? country, region: region.name ?? "", grape: grapes,
+    volume: 750, abv: v.wine_facts?.alcohol ? String(v.wine_facts.alcohol) : "", price: "",
+    profile: { body: to12(st.intensity), tannin: sweetWhite ? "" : to12(st.tannin), acid: to12(st.acidity), sweet: sweetWhite ? to12(st.sweetness) : "" },
+    food: [...new Set(foods)], desc: flavor.length ? `Smaknoter enligt Vivino: ${flavor.join("; ")}.` : "",
+    imgUrl: vimg(img), imgUrl2: "", organic: false,
+    rating: v.statistics?.ratings_average ?? w.statistics?.ratings_average ?? null, ratings: v.statistics?.ratings_count ?? null,
+    vivinoUrl: w.seo_name ? `${VIV}/w/${w.id}` : "",
+  };
+}
+// Städa en söktext: bort med årgång, volym, alkoholhalt och ord som inte hjälper sökningen.
+const NOISE = new Set(["aoc", "aop", "doc", "docg", "igt", "igp", "do", "doca", "ava", "vdp", "qba", "vin", "vino", "vinho", "wine", "wein", "rouge", "blanc", "rose", "rosé", "red", "white", "rot", "weiss", "weiß", "tinto", "blanco", "bianco", "rosso", "rött", "vitt", "flaska", "bottle", "cl", "ml", "l", "vol", "alc", "the", "de", "la", "le", "les", "du", "des", "di", "del", "della", "von", "and", "et", "y", "e"]);
+function cleanQuery(q: string): string {
+  const t = String(q ?? "").replace(/\b(19|20)\d{2}\b/g, " ").replace(/\b\d+([.,]\d+)?\s?(cl|ml|l|%)/gi, " ").replace(/[()\[\]"“”'’,;:/+&*!?–-]/g, " ").split(/\s+/).filter((w) => w && !NOISE.has(w.toLowerCase()) && !/^\d+$/.test(w));
+  return t.join(" ").trim();
+}
+// Poäng för hur väl en Vivino-träff matchar söktexten (producent + namn + årgång).
+function vRank(list: any[], q: string, year: string) {
+  const toks = [...new Set(fold(q).split(/\s+/).filter((t) => t.length > 1 && !STOP.has(t)))];
+  for (const p of list) {
+    const hay = fold(`${p.name} ${p.producer} ${p.region}`);
+    const hit = toks.length ? toks.filter((t) => hay.includes(t)).length / toks.length : 0;
+    p.score = Math.round((hit + (year && p.vintage === year ? 0.15 : 0) + (p.ratings ? Math.min(0.05, Math.log10(p.ratings + 1) / 100) : 0)) * 100) / 100;
+  }
+  list.sort((a, b) => b.score - a.score);
+  if (list[0] && list[0].score >= 0.75 && (!list[1] || list[1].score <= list[0].score - 0.15)) list[0].best = true;
+  return list;
+}
+// Flera försök: hela den städade texten, sedan kortare varianter, sist bara producenten.
+async function vivinoSmart(q: string): Promise<{ products: any[]; tried: string[]; debug: string }> {
+  const year = (String(q).match(/\b(19|20)\d{2}\b/) ?? [""])[0];
+  const clean = cleanQuery(q) || String(q).trim();
+  const words = clean.split(/\s+/);
+  const tries = [...new Set([clean, words.slice(0, 3).join(" "), words.slice(0, 2).join(" "), words[0]].filter((x) => x && x.length > 2))];
+  const tried: string[] = []; let debug = "";
+  for (const t of tries) {
+    tried.push(t);
+    const { list, debug: d } = await vivinoSearch(t); debug = d;
+    if (list.length) return { products: vRank(list.slice(0, 25).map((v) => vivinoNorm(v)), clean, year).slice(0, 15), tried, debug };
+  }
+  return { products: [], tried, debug };
+}
+// Sökning: Vivinos söksida har resultaten som JSON i sidan (data-preloaded-state).
+async function vivinoSearch(q: string): Promise<{ list: any[]; debug: string }> {
+  const r = await fetch(`${VIV}/search/wines?q=${encodeURIComponent(q)}`, { headers: { ...VUA, "Accept": "text/html" } });
+  const html = await r.text();
+  const m = html.match(/data-preloaded-state="([^"]+)"/);
+  if (!m) return { list: [], debug: `status ${r.status}, inget preloaded-state (${html.length} tecken)` };
+  const txt = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  let st: any; try { st = JSON.parse(txt); } catch (_) { return { list: [], debug: "kunde inte tolka JSON" }; }
+  const matches = st.search_results?.matches ?? st.searchResults?.matches ?? [];
+  return { list: matches.map((x: any) => x.vintage ?? x).filter((v: any) => v?.wine), debug: `status ${r.status}, ${matches.length} träffar` };
+}
 const isWineish = (p: any) => !/öl|cider|sprit|alkoholfri/i.test(`${p.categoryLevel1 ?? ""}`) || /vin/i.test(`${p.categoryLevel1 ?? ""}`);
 
 Deno.serve(async (req) => {
@@ -201,7 +273,7 @@ Deno.serve(async (req) => {
         if (off) {
           (off as any).src = src;
           // Sök först på märke + namn, sedan bara namnet.
-          const tries = [...new Set([[off.brand, off.name].filter(Boolean).join(" "), off.name].filter((x) => x && x.length > 2))];
+          const tries = [...new Set([cleanQuery([off.brand, off.name].filter(Boolean).join(" ")), cleanQuery(off.name), [off.brand, off.name].filter(Boolean).join(" ")].filter((x) => x && x.length > 2))];
           for (const q of tries) {
             products = rank(((await sbSearch(q, 20)).products ?? []).filter(isWineish).map(normalize), [off.brand, off.name].join(" "));
             query = q;
@@ -217,8 +289,13 @@ Deno.serve(async (req) => {
     if (b.action === "search") {
       const q = String(b.q ?? "").trim();
       if (q.length < 2) return json({ products: [] });
-      const res = await sbSearch(q, 20);
-      return json({ products: rank((res.products ?? []).filter(isWineish).map(normalize), q) });
+      let res = await sbSearch(q, 20);
+      let products = rank((res.products ?? []).filter(isWineish).map(normalize), q);
+      let used = q;
+      // Inga träffar: prova den städade texten innan vi ger upp.
+      const c = cleanQuery(q);
+      if (!products.length && c && c !== q) { res = await sbSearch(c, 20); products = rank((res.products ?? []).filter(isWineish).map(normalize), c); used = c; }
+      return json({ products, used, didYouMean: res.metadata?.didYouMeanQuery ?? null });
     }
     if (b.action === "stores") {
       // Sök butik på ort, namn eller gatuadress. Hittar sökningen inget filtreras hela butikslistan.
@@ -254,6 +331,30 @@ Deno.serve(async (req) => {
       if (!r.ok) return json({ error: `Systembolaget svarade ${r.status}` }, 502);
       const j = await r.json();
       return json({ known: true, productId, stock: Number(j.stock ?? 0), shelf: j.shelf ?? "", inAssortment: !!j.isInStoreAssortment });
+    }
+    if (b.action === "vivino") {
+      const q = String(b.q ?? "").trim();
+      if (q.length < 2) return json({ products: [] });
+      const r = await vivinoSmart(q);
+      return json(r);
+    }
+    if (b.action === "vivinoWine") {
+      // Hämta smakstrukturen för valt vin och slå ihop med sökträffen.
+      const p = b.data ?? {};
+      try {
+        const r = await fetch(`${VIV}/api/wines/${String(b.wineId ?? p.vivinoWineId).replace(/\D/g, "")}/tastes`, { headers: { ...VUA, "Accept": "application/json" } });
+        if (r.ok) {
+          const j = await r.json(); const t = j.tastes ?? j;
+          const n = vivinoNorm({ id: p.vivinoVintageId, year: p.vintage, wine: { id: p.vivinoWineId, name: p.name, winery: { name: p.producer }, type_id: Object.entries(VTYPE).find(([, v]) => v === p.type)?.[0] }, image: { location: p.imgUrl } }, t);
+          return json({ product: { ...p, profile: n.profile, desc: n.desc || p.desc } });
+        }
+        return json({ product: p, debug: `tastes ${r.status}` });
+      } catch (e) { return json({ product: p, debug: String(e) }); }
+    }
+    if (b.action === "vivinoRaw") {
+      const r = await fetch(`${VIV}/search/wines?q=${encodeURIComponent(String(b.q ?? ""))}`, { headers: { ...VUA, "Accept": "text/html" } });
+      const html = await r.text(); const i = html.indexOf("preloaded");
+      return json({ status: r.status, length: html.length, around: i >= 0 ? html.slice(Math.max(0, i - 100), i + 700) : html.slice(0, 600) });
     }
     if (b.action === "remember") {
       // Användaren valde rätt vin för en streckkod: spara så att nästa skanning går direkt.
