@@ -53,3 +53,17 @@ Ladda upp nya filer på samma sätt (Add file › Upload files). Filer med samma
    - Function name: `systembolaget`. Tryck Deploy function.
 3. Testa i appen: Inställningar › Testa Systembolaget. Skriv streckkoden från en flaska (alla siffror under strecken) och tryck Testa. Tryck Visa rådata om något ser konstigt ut, och skicka svaret till Claude.
 4. Skanna: Lägg till › Skanna. Första gången frågar telefonen om appen får använda kameran: svara Tillåt.
+
+## Säkerhetskopior (3.9.0)
+
+Kör en gång i Supabase → SQL Editor: blocket "Säkerhetskopior i molnet" längst ner i `supabase/schema.sql` (tabellen `backups`).
+
+- **Telefonen** sparar en kopia per dag i 14 dagar och sedan en per vecka i 4 veckor. Den gör det bara när något har ändrats. Egna etikettfoton sparas som små bilder.
+- **Molnet** sparar en kopia per hushåll och dag i 30 dagar. Äldre kopior tas bort automatiskt.
+- **Inställningar → Säkerhetskopior** visar kopiorna och har knapparna Spara en kopia nu, Ladda ner som fil (med etikettfoton i full storlek) och Läs in fil.
+- **Bara hushållets ägare kan återställa.** Innan något återställs sparas det nuvarande innehållet som "Före återställning".
+- **Kommer du inte in i appen?** Tryck på "Säkerhetskopior i telefonen" på inloggningssidan och ladda ner kopian som fil.
+
+## Håll Supabase vaket
+
+Lägg filen `.github/workflows/keepalive.yml` i repot och kör blocket "keepalive" i `schema.sql`. GitHub pingar då databasen var tredje dag.

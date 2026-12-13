@@ -401,6 +401,14 @@ details.card summary{cursor:pointer;font-weight:600}
 .srow:last-child{border-bottom:0}
 .srow .tx{flex:1}
 .srow .tx small{display:block;color:var(--mut);font-size:13px}
+.bkstat{display:flex;gap:12px;align-items:center;margin-top:4px}.bkstat b{display:block}
+.bkic{display:inline-flex;width:22px;height:22px;color:var(--acc2);flex:none}.bkic svg{width:100%;height:100%}
+.bkstat .bkic{width:40px;height:40px;border-radius:50%;background:rgba(62,123,90,.25);padding:8px}
+.bkwhere{display:flex;gap:8px;margin-top:8px}.bkwhere .card{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px}.bkwhere b{font-size:20px}
+.bkrow{width:100%;text-align:left}.bkics{display:flex;gap:3px;width:46px;flex:none}.bkics i{display:inline-flex;width:20px;height:20px;color:var(--acc2)}.bkics svg{width:100%;height:100%}
+.bkcmp{width:100%;border-collapse:collapse;margin:6px 0 10px}.bkcmp th,.bkcmp td{padding:8px 4px;border-bottom:1px solid #30282B;text-align:right}.bkcmp th:first-child,.bkcmp td:first-child{text-align:left}.bkcmp th{color:var(--mut);font-weight:500;font-size:13px}
+.dn{color:var(--danger)}
+.btn svg{vertical-align:middle}
 .sgrp{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:22px 0 4px}
 .tg{display:inline-flex;align-items:center;gap:10px;font-size:14px}
 .tg .tr{width:52px;height:30px;border-radius:15px;background:#463B3E;position:relative;transition:background .15s;flex:none}
@@ -452,6 +460,11 @@ const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti
 /* ---------- ikoner ---------- */
 const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>`,
+  phone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 10 4.5 4.5 0 0 0 7 19z"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>`,
+  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/></svg>`,
   chevDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
   store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>`,
   home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>`,
@@ -696,7 +709,7 @@ async function openHousehold(id) {
   S.places = []; S.wines = {}; S.bottles = []; S.history = []; S.buyAgain = []; SNAP = emptySnap();
   try { const c = JSON.parse(localStorage.getItem('wv2.' + id) || 'null'); if (c && c.S && c.snap) { Object.assign(S, c.S); SNAP = c.snap; } } catch (e) {}
   UI.auth = null; UI.place = null; UI.section = null; UI.wall = null; UI.edit = false; UI.intro = !S.settings.introSeen; render();
-  try { if (pendingCount()) await push(); if (!pendingCount()) await fetchAll(); render(); }
+  try { if (pendingCount()) await push(); if (!pendingCount()) await fetchAll(); render(); bkSoon(); }
   catch (e) { if (isNetErr(e)) { offline = true; updateSync(); } }
   subscribe();
 }
@@ -708,6 +721,7 @@ function saveCloudMeta() {
 }
 
 function save() {
+  bkSoon();
   if (SB) { saveCloudMeta(); if (cloud()) { cacheLocal(); clearTimeout(pushT); pushT = setTimeout(push, 400); setTimeout(updateSync, 0); } return; }
   try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
   if (!DB) return;
@@ -1370,6 +1384,7 @@ function renderOv() {
   if (!UI.auth && UI.wine && S.wines[UI.wine]) h += vWinePage(S.wines[UI.wine]);
   if (!UI.auth && UI.settings) { h += vSettings(); setTimeout(checkFnVersion, 0); }
   if (UI.admin && SB) h += vAdmin();
+  if (UI.backup) h += vBackup();
   const o = UI.ov;
   if (o) {
     const mid = ['confirm', 'askGo', 'text', 'binfo'].includes(o.k);
@@ -1387,6 +1402,7 @@ function renderOv() {
 function ovBody(o) {
   const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
   if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
+  if (o.k === 'bkrestore') return vBkRestore(o);
   if (o.k === 'news') return vNewsList();
   if (o.k === 'nwine') return vNewsWine(o);
   if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
@@ -1492,11 +1508,11 @@ function vSettings() {
   ${row('Vibration vid läst kod', 'Android', toggleHtml('vibrate', '', s.vibrate))}
   <div class="sgrp">Historik</div>
   ${row('Påminn om betyg', 'Nästa gång appen öppnas', toggleHtml('remindRating', '', s.remindRating))}
+  <div class="sgrp">Säkerhet</div>
+  ${link('Säkerhetskopior', 'backup', SB ? 'I telefonen, i molnet och som fil' : 'I telefonen och som fil')}
   <div class="sgrp">Övrigt</div>
   ${link('Visa introduktionen igen', 'showIntro')}
   ${SB ? link('Testa Systembolaget', 'sbTest', 'Se vad hämtningen svarar') : ''}
-  ${link('Exportera vinlistan', 'exportSheet', 'Säkerhetskopia som text')}
-  ${link('Importera', 'importSheet')}
   ${link('Fyll med exempeldata', 'sample', 'Lägger till en exempelkällare')}
   <button class="srow" style="width:100%;text-align:left;color:var(--danger)" data-a="wipe"><span class="tx">Rensa all data</span>${IC.trash.replace('<svg', '<svg style="width:20px"')}</button>
   ${SB ? `<div class="verbox"><div><span class="sm mut">Appen</span><b>${APP_VERSION}</b></div><div><span class="sm mut">Serverfunktionen</span><b id="fnver">${FN_VER || '…'}</b></div></div>` : ''}
@@ -1967,7 +1983,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.8.4';
+const APP_VERSION = '3.9.0';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -2026,7 +2042,7 @@ function vAuth() {
   const err = UI.authErr ? `<div class="sm" style="color:var(--danger);margin-top:10px" role="alert">${esc(UI.authErr)}</div>` : '';
   const head = `<div style="text-align:center;margin:8vh 0 24px"><div style="width:84px;height:84px;margin:0 auto 14px;color:#fff">${IC.barrel}</div><h1 class="serif" style="font-size:34px">WineVault</h1></div>`;
   if (UI.auth === 'loading') return `<div class="authbox">${head}<p class="mut" style="text-align:center">Laddar …</p></div>`;
-  if (UI.auth === 'login') return `<div class="authbox">${head}<form id="loginf" class="card" novalidate><label class="lbl" for="lu" style="margin-top:0">Användarnamn</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="rasmus"><label class="lbl" for="lp">Lösenord</label><input id="lp" type="password" autocomplete="current-password">${err}<button class="btn pri full" type="submit" style="margin-top:16px">Logga in ${IC.check}</button><p class="sm mut" style="margin:12px 0 0">Kontot skapas av appens admin. Glömt lösenordet? Kontakta den som bjöd in dig.</p></form></div>`;
+  if (UI.auth === 'login') return `<div class="authbox">${head}<form id="loginf" class="card" novalidate><label class="lbl" for="lu" style="margin-top:0">Användarnamn</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="rasmus"><label class="lbl" for="lp">Lösenord</label><input id="lp" type="password" autocomplete="current-password">${err}<button class="btn pri full" type="submit" style="margin-top:16px">Logga in ${IC.check}</button><p class="sm mut" style="margin:12px 0 0">Kontot skapas av appens admin. Glömt lösenordet? Kontakta den som bjöd in dig.</p></form><button type="button" class="btn ghost full" style="margin-top:10px" data-a="backup">${IC.shield} Säkerhetskopior i telefonen</button></div>`;
   if (UI.auth === 'pw') return `<div class="authbox">${head}<form id="pwf" class="card" novalidate><h2>Välj ett eget lösenord</h2><p class="sm mut" style="margin:0">Minst 8 tecken.</p><label class="lbl" for="p1">Nytt lösenord</label><input id="p1" type="password" autocomplete="new-password"><label class="lbl" for="p2">Upprepa lösenordet</label><input id="p2" type="password" autocomplete="new-password">${err}<button class="btn pri full" type="submit" style="margin-top:16px">Spara lösenord ${IC.check}</button>${UI.pwVoluntary ? `<button class="btn ghost full" type="button" data-a="pwCancel" style="margin-top:8px">Avbryt</button>` : ''}</form></div>`;
   if (UI.auth === 'nohh') return `<div class="authbox">${head}<div class="card"><h2>Inget hushåll än</h2><p class="mut" style="margin:0 0 14px">Du är inloggad som ${esc(ME ? ME.username : '')}, men är inte med i något hushåll. Be appens admin lägga till dig.</p>${ME && ME.is_app_admin ? `<button class="btn pri full" data-a="admin">Hushåll och medlemmar ${IC.gear}</button>` : ''}<button class="btn full" data-a="logout" style="margin-top:8px">Logga ut</button></div></div>`;
   return '';
@@ -2113,6 +2129,216 @@ function remapIds(d) {
   out.history = out.history.filter(h => m[h.wineId]).map(h => ({...h, id: n(h.id), wineId: m[h.wineId]}));
   out.buyAgain = out.buyAgain.filter(w => m[w]).map(w => m[w]);
   return out;
+}
+
+/* ---------- säkerhetskopior ---------- */
+// En kopia per dag i telefonen (IndexedDB: 14 dagar + 4 veckor) och i molnet (tabellen backups: 30 dagar).
+// Ny kopia görs bara när innehållet har ändrats. Egna etikettfoton sparas som små bilder i telefonen och i full storlek i nedladdad fil.
+const BK = {snaps: null, cloud: null, cloudErr: false, busy: '', last: null};
+const BK_DAYS = 14, BK_WEEKS = 4, BK_PRE = 3;
+let bkDbP = null, bkT = null;
+function bkDb() {
+  if (!bkDbP) bkDbP = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('noidb'));
+    const r = indexedDB.open('winevault-backup', 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('snaps')) d.createObjectStore('snaps', {keyPath: 'key'}); if (!d.objectStoreNames.contains('thumbs')) d.createObjectStore('thumbs', {keyPath: 'id'}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return bkDbP;
+}
+function bkTx(store, mode, fn) {
+  return bkDb().then(d => new Promise((res, rej) => {
+    const tx = d.transaction(store, mode), st = tx.objectStore(store); let out;
+    const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  }));
+}
+const bkAll = () => bkTx('snaps', 'readonly', st => st.getAll()).then(a => a || [], () => []);
+const bkHH = () => HH || 'local';
+const bkData = () => JSON.parse(JSON.stringify({places: S.places, wines: S.wines, bottles: S.bottles, history: S.history, buyAgain: S.buyAgain}));
+const bkCounts = d => ({wines: Object.keys(d.wines || {}).length, bottles: (d.bottles || []).length, history: (d.history || []).length, places: (d.places || []).length});
+function bkHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0') + s.length.toString(16); }
+const bkEmpty = d => !(d.places || []).length && !Object.keys(d.wines || {}).length;
+const bkKind = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'telefon' : 'dator';
+const bkDef = () => bkKind() === 'telefon' ? 'telefonen' : 'datorn';
+const genitive = n => /[sxz]$/i.test(n) ? n : n + 's';
+const bkBy = () => { const n = (S.profile.name || '').trim(); return n ? `${genitive(n)} ${bkKind()}` : `En ${bkKind()}`; };
+function bkWeek(day) { const d = new Date(day + 'T12:00:00'); const t = new Date(d); t.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const y = new Date(t.getFullYear(), 0, 4); return t.getFullYear() + '-' + (1 + Math.round(((t - y) / 864e5 - 3 + (y.getDay() + 6) % 7) / 7)); }
+async function bkPrune(hh) {
+  const all = (await bkAll()).filter(s => s.hh === hh);
+  const auto = all.filter(s => s.kind !== 'pre').sort((a, b) => b.at - a.at), pre = all.filter(s => s.kind === 'pre').sort((a, b) => b.at - a.at);
+  const keep = new Set(), weeks = new Set(); let extra = 0;
+  auto.forEach((s, i) => { const w = bkWeek(s.day); if (i < BK_DAYS) { keep.add(s.key); weeks.add(w); } else if (extra < BK_WEEKS && !weeks.has(w)) { weeks.add(w); keep.add(s.key); extra++; } });
+  pre.slice(0, BK_PRE).forEach(s => keep.add(s.key));
+  const drop = all.filter(s => !keep.has(s.key)).map(s => s.key);
+  if (drop.length) await bkTx('snaps', 'readwrite', st => { drop.forEach(k => st.delete(k)); });
+}
+// Sparar en kopia i telefonen. kind: auto (dagens), manual (Spara nu) eller pre (före återställning/rensning).
+async function bkSaveLocal(kind, data, why) {
+  data = data || bkData(); if (bkEmpty(data)) return null;
+  const js = JSON.stringify(data), hash = bkHash(js), hh = bkHH(), day = today();
+  if (kind !== 'pre') { const last = (await bkAll()).filter(s => s.hh === hh && s.kind !== 'pre').sort((a, b) => b.at - a.at)[0]; if (last && last.hash === hash) return last; }
+  const at = Date.now(), snap = {key: kind === 'pre' ? `${hh}|${at}|pre` : `${hh}|${day}|day`, hh, hhName: (HHS.find(x => x.id === HH) || {}).name || '', day, at, kind, hash, counts: bkCounts(data), by: bkBy(), why: why || '', data};
+  await bkTx('snaps', 'readwrite', st => st.put(snap));
+  await bkPrune(hh);
+  return snap;
+}
+async function bkSaveCloud(force, data) {
+  if (!cloud()) return null;
+  data = data || bkData(); if (bkEmpty(data)) return null;
+  const hash = bkHash(JSON.stringify(data)), day = today();
+  const {data: last, error: le} = await SB.from('backups').select('day,hash').eq('household_id', HH).order('day', {ascending: false}).limit(1);
+  if (le) throw le;
+  const l = last && last[0];
+  if (l && l.hash === hash) return l;
+  const row = {household_id: HH, day, hash, counts: bkCounts(data), made_by: bkBy(), data};
+  const {error} = l && l.day === day ? (force ? await SB.from('backups').upsert(row, {onConflict: 'household_id,day'}) : {error: null}) : await SB.from('backups').insert(row);
+  if (error && error.code !== '23505') throw error;
+  return row;
+}
+// Körs när hushållet har laddats och efter ändringar. Gör högst en kopia per dag och plats.
+async function autoBackup() {
+  if (UI.auth || (SB && !HH)) return;
+  const hh = bkHH(), d = today(); let mark = {};
+  try { mark = JSON.parse(localStorage.getItem('wv2.bk.' + hh) || '{}'); } catch (e) {}
+  if (mark.local === d && (!cloud() || offline || mark.cloud === d)) return;
+  const data = bkData(); if (bkEmpty(data)) return;
+  try { if (mark.local !== d) { await bkSaveLocal('auto', data); mark.local = d; } } catch (e) { console.warn('WineVault kopia i telefonen', e); }
+  try { if (cloud() && !offline && mark.cloud !== d) { await bkSaveCloud(false, data); mark.cloud = d; } } catch (e) { if (!isNetErr(e)) console.warn('WineVault kopia i molnet', e); }
+  try { localStorage.setItem('wv2.bk.' + hh, JSON.stringify(mark)); } catch (e) {}
+  BK.snaps = null; bkThumbs();
+}
+const bkSoon = () => { clearTimeout(bkT); bkT = setTimeout(autoBackup, 4000); };
+// Små bilder av egna etikettfoton, så att kopian i telefonen har bilder även om molnet försvinner.
+async function shrinkImg(src, max) {
+  const blob = await (await fetch(src)).blob();
+  const bmp = await createImageBitmap(blob); const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72);
+}
+async function imgSrc(w) {
+  if (imgCache[w.id] && /^data:/.test(imgCache[w.id])) return imgCache[w.id];
+  if (cloud()) { const {data} = await SB.storage.from('labels').createSignedUrl(imgPath(w.id), 600); return data && data.signedUrl; }
+  try { return localStorage.getItem('wvimg.' + w.id); } catch (e) { return null; }
+}
+let bkThumbBusy = false;
+async function bkThumbs() {
+  if (bkThumbBusy) return; bkThumbBusy = true;
+  try {
+    const hh = bkHH(), have = new Set(((await bkTx('thumbs', 'readonly', st => st.getAllKeys())) || []).map(String));
+    const todo = Object.values(S.wines).filter(w => w.img && !have.has(`${hh}/${w.id}`)).slice(0, 25);
+    for (const w of todo) { try { const s = await imgSrc(w); if (!s) continue; const t = await shrinkImg(s, 320); await bkTx('thumbs', 'readwrite', st => st.put({id: `${hh}/${w.id}`, d: t})); } catch (e) {} }
+  } catch (e) {}
+  bkThumbBusy = false;
+}
+// Listan på sidan: kopior i telefonen och i molnet, samma dag och innehåll visas som en rad.
+async function bkLoad() {
+  const hh = bkHH();
+  BK.snaps = (await bkAll()).filter(s => s.hh === hh || (UI.auth && SB)).sort((a, b) => b.at - a.at);
+  BK.cloud = null; BK.cloudErr = false; renderOv();
+  if (cloud()) {
+    try { const {data, error} = await SB.from('backups').select('day,hash,counts,made_by,created_at').eq('household_id', HH).order('day', {ascending: false}); if (error) throw error; BK.cloud = data || []; }
+    catch (e) { BK.cloudErr = true; BK.cloud = []; }
+    renderOv();
+  }
+}
+function bkRows() {
+  const rows = [];
+  for (const s of BK.snaps || []) rows.push({id: 'l:' + s.key, at: s.at, day: s.day, hash: s.hash, counts: s.counts, local: s, cloud: null, by: 'Den här ' + bkDef(), pre: s.kind === 'pre' ? (s.why || 'Före återställning') : '', hhName: s.hhName});
+  for (const c of BK.cloud || []) {
+    const m = rows.find(r => !r.pre && r.day === c.day && r.hash === c.hash);
+    if (m) { m.cloud = c; if (!/^Den här/.test(c.made_by || '') && c.made_by !== bkBy()) m.by2 = c.made_by; }
+    else rows.push({id: 'c:' + c.day, at: Date.parse(c.created_at) || Date.parse(c.day + 'T12:00:00'), day: c.day, hash: c.hash, counts: c.counts || {}, local: null, cloud: c, by: c.made_by === bkBy() ? 'Den här ' + bkDef() : (c.made_by || 'Okänd')});
+  }
+  return rows.sort((a, b) => b.at - a.at);
+}
+function bkWhen(at, day) {
+  const d = new Date(at), t = today(), y = new Date(); y.setDate(y.getDate() - 1);
+  const yd = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (day === t) return 'Idag ' + hm; if (day === yd) return 'Igår ' + hm;
+  return d.toLocaleDateString('sv-SE', {weekday: 'short', day: 'numeric', month: 'short'}).replace('.', '');
+}
+const bkCountTxt = c => [`${c.wines || 0} viner`, `${c.bottles || 0} flaskor`].join(' · ');
+function vBackup() {
+  const rows = BK.snaps ? bkRows() : null, inAuth = !!UI.auth;
+  const nL = (BK.snaps || []).filter(s => s.kind !== 'pre').length, nC = (BK.cloud || []).length, last = rows && rows.find(r => !r.pre);
+  const canRestore = !inAuth && (!cloud() || ROLE === 'owner');
+  return `<div class="page" role="dialog" aria-label="Säkerhetskopior"><div class="inner"><div class="top"><button class="ib" data-a="bkClose" aria-label="Tillbaka">${IC.back}</button><h1 class="sp">Säkerhetskopior</h1></div>
+  ${inAuth ? `<p class="mut" style="margin-top:0">Du är inte inloggad. Här är kopiorna som finns sparade i den här ${bkDef()}. Ladda ner en som fil så har du allt innehåll kvar.</p>` : `
+  <div class="bkstat card"><div class="bkic ok">${IC.shield}</div><div class="sp"><b>${last ? 'Senaste kopian ' + bkWhen(last.at, last.day).replace(/^Idag/, 'idag').replace(/^Igår/, 'igår') : rows ? 'Ingen kopia än' : 'Läser in …'}</b><span class="sm mut">${last ? bkCountTxt(last.counts) : 'En kopia görs automatiskt när du har lagt in något.'}</span></div></div>
+  <div class="bkwhere"><div class="card"><span class="bkic">${IC.phone}</span><b>${nL}</b><span class="sm mut">i ${bkDef()}</span></div>${SB ? `<div class="card"><span class="bkic">${IC.cloud}</span><b>${BK.cloud ? nC : '…'}</b><span class="sm mut">${BK.cloudErr ? 'molnet svarar inte' : 'i molnet'}</span></div>` : ''}</div>
+  <button class="btn full" style="margin-top:10px" data-a="bkNow"${BK.busy ? ' disabled' : ''}>${BK.busy === 'now' ? 'Sparar …' : 'Spara en kopia nu'}</button>`}
+  <div class="sgrp">Kopior</div>
+  ${!rows ? '<p class="mut">Läser in …</p>' : rows.length ? rows.map(r => `<button class="srow bkrow" data-a="bkPick" data-id="${esc(r.id)}"><span class="bkics">${r.local ? `<i title="I ${bkDef()}">${IC.phone}</i>` : ''}${r.cloud ? `<i title="I molnet">${IC.cloud}</i>` : ''}</span><span class="tx"><b>${bkWhen(r.at, r.day)}</b>${r.pre ? ` <span class="tag">${esc(r.pre)}</span>` : ''}<small>${bkCountTxt(r.counts)} · ${esc(r.by2 || r.by)}${inAuth && r.hhName ? ' · ' + esc(r.hhName) : ''}</small></span>›</button>`).join('') : `<p class="mut">Inga kopior än.</p>`}
+  <div class="sgrp">Fil</div>
+  ${inAuth ? '' : `<button class="srow" style="width:100%;text-align:left" data-a="bkFile"${BK.busy ? ' disabled' : ''}><span class="bkic">${IC.download}</span><span class="tx">${BK.busy === 'file' ? 'Hämtar bilder …' : 'Ladda ner som fil'}<small>Allt innehåll och etikettfoton i full storlek. Spara i Filer eller mejla till dig själv.</small></span>›</button>
+  ${canRestore ? `<button class="srow" style="width:100%;text-align:left" data-a="bkOpenFile"><span class="bkic">${IC.upload}</span><span class="tx">Läs in fil<small>Återställ från en fil du har laddat ner tidigare</small></span>›</button>` : ''}`}
+  <input type="file" id="bkfile" accept=".json,application/json,text/plain" hidden>
+  <p class="sm mut" style="margin-top:18px;line-height:1.5">${bkDef()[0].toUpperCase() + bkDef().slice(1)} sparar en kopia per dag i ${BK_DAYS} dagar och därefter en per vecka i ${BK_WEEKS} veckor.${SB ? ' Molnet sparar en kopia per dag i 30 dagar, gemensam för hushållet.' : ''} En ny kopia görs bara när något har ändrats.${cloud() && ROLE !== 'owner' ? ' Bara hushållets ägare kan återställa.' : ''}</p>
+  </div></div>`;
+}
+function bkFind(id) { return (BK.snaps ? bkRows() : []).find(r => r.id === id); }
+function vBkRestore(o) {
+  const dayOf = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const r = o.file ? {at: o.file.at, day: dayOf(o.file.at), counts: o.file.counts, by: 'Från fil' + (o.file.name ? ' · ' + o.file.name : ''), file: true} : bkFind(o.id); if (!r) return '';
+  const now = UI.auth ? null : bkCounts(bkData()), c = r.counts || {};
+  const canRestore = !UI.auth && (!cloud() || ROLE === 'owner');
+  const line = (t, k) => { const a = now ? now[k] : null, b = c[k] || 0, d = a == null ? '' : b - a; return `<tr><td>${t}</td><td>${a == null ? '–' : a}</td><td><b>${b}</b>${d ? ` <span class="${d > 0 ? 'acc' : 'dn'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}</td></tr>`; };
+  return `<div class="shd"><h2 style="margin:0">${bkWhen(r.at, r.day)}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>
+  <p class="mut sm" style="margin-top:0">${r.file ? (o.file.images && Object.keys(o.file.images).length ? `Med ${Object.keys(o.file.images).length} etikettfoton · ` : 'Utan etikettfoton · ') : ''}${r.local ? `Finns i ${bkDef()}` : ''}${r.local && r.cloud ? ' och i molnet' : r.cloud ? 'Finns i molnet' : ''}${r.file ? '' : ' · '}${esc(r.by2 || r.by)}</p>
+  <table class="bkcmp"><thead><tr><th></th><th>Nu</th><th>Efter</th></tr></thead><tbody>${line('Viner', 'wines')}${line('Flaskor', 'bottles')}${line('Historik', 'history')}${line('Förvaringsplatser', 'places')}</tbody></table>
+  ${canRestore ? `<p class="sm mut" style="line-height:1.5">Allt i ${cloud() ? 'hushållet' : 'appen'} ersätts med kopian${cloud() ? ', även för de andra i hushållet' : ''}. Det du har nu sparas först som en kopia, så du kan ångra.</p>` : UI.auth ? '' : `<p class="sm mut">Bara hushållets ägare kan återställa. Du kan ladda ner kopian som fil.</p>`}
+  <div class="row" style="margin-top:12px">${r.file ? `<button class="btn sp" data-a="closeOv">Avbryt</button>` : `<button class="btn sp" data-a="bkDl" data-id="${esc(r.id)}"${o.busy ? ' disabled' : ''}>${IC.download} Ladda ner</button>`}${canRestore ? `<button class="btn sp pri" data-a="bkRestore" data-id="${esc(r.id)}"${o.busy ? ' disabled' : ''}>${o.busy === 'restore' ? 'Återställer …' : 'Återställ'}</button>` : ''}</div>
+  ${o.err ? `<p class="sm" style="color:var(--danger)">${esc(o.err)}</p>` : ''}`;
+}
+async function bkGetData(r) {
+  if (r.local) return r.local.data;
+  const {data, error} = await SB.from('backups').select('data').eq('household_id', HH).eq('day', r.cloud.day).single();
+  if (error) throw error; return data.data;
+}
+async function bkThumbMap(hh, d) {
+  const out = {};
+  try { const all = (await bkTx('thumbs', 'readonly', st => st.getAll())) || []; const ids = new Set(Object.values(d.wines || {}).filter(w => w.img).map(w => `${hh}/${w.id}`)); for (const t of all) if (ids.has(t.id)) out[t.id.split('/').pop()] = t.d; } catch (e) {}
+  return out;
+}
+function bkDownload(obj, name) {
+  const blob = new Blob([JSON.stringify(obj)], {type: 'application/json'}), file = name.replace(/[^\wåäöÅÄÖ .-]/g, '') + '.json';
+  try { if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({files: [new File([blob], file, {type: 'application/json'})]})) { navigator.share({files: [new File([blob], file, {type: 'application/json'})], title: file}).catch(() => {}); return; } } catch (e) {}
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const bkFileObj = (d, meta, images, size) => ({app: 'WineVault', kind: 'backup', v: 1, at: new Date(meta.at || Date.now()).toISOString(), hh: meta.hh || null, hhName: meta.hhName || '', by: meta.by || '', counts: bkCounts(d), imgSize: size, data: d, images});
+const bkName = (hhName, day) => `WineVault ${hhName || ''} ${day}`.replace(/\s+/g, ' ');
+async function bkFileNow() {
+  const d = bkData(), images = {};
+  for (const w of Object.values(d.wines).filter(w => w.img)) { try { const s = await imgSrc(w); if (s) images[w.id] = /^data:/.test(s) ? s : await shrinkImg(s, 1600); } catch (e) {} }
+  const hhName = (HHS.find(x => x.id === HH) || {}).name || '';
+  bkDownload(bkFileObj(d, {hh: HH, hhName, by: bkBy()}, images, 'full'), bkName(hhName, today()));
+}
+// Läser en fil: ny säkerhetskopia eller äldre export (text från Exportera).
+function bkParseFile(txt) {
+  const j = JSON.parse(txt);
+  if (j && j.kind === 'backup' && j.data && Array.isArray(j.data.places)) return {data: merge(j.data), images: j.images || {}, hh: j.hh, at: Date.parse(j.at) || Date.now(), name: j.hhName || ''};
+  if (j && Array.isArray(j.places)) return {data: merge(j), images: {}, hh: null, at: Date.now(), name: ''};
+  throw new Error('format');
+}
+async function bkWaitPush() { for (let i = 0; i < 100 && pushing; i++) await new Promise(r => setTimeout(r, 100)); clearTimeout(pushT); await push(); for (let i = 0; i < 100 && pushing; i++) await new Promise(r => setTimeout(r, 100)); }
+// Återställ: spara nuläget först, frigör platser som ändras (så att två flaskor inte krockar), skriv sedan in kopian.
+async function bkApply(d, images, sameHH) {
+  await bkSaveLocal('pre');
+  d = merge(JSON.parse(JSON.stringify(d)));
+  if (cloud() && !sameHH) { const old = Object.keys(d.wines); d = remapIds(d); const ids = Object.keys(d.wines); const map = {}; old.forEach((k, i) => { map[k] = ids[i]; }); const im = {}; for (const [k, v] of Object.entries(images || {})) if (map[k]) im[map[k]] = v; images = im; }
+  if (cloud()) {
+    const keep = new Map(d.bottles.map(b => [b.id, b]));
+    S.bottles = S.bottles.filter(b => keep.has(b.id)).map(b => JSON.stringify(b.loc) === JSON.stringify(keep.get(b.id).loc) ? b : {...b, loc: null});
+    await bkWaitPush();
+    if (pendingCount()) throw new Error('push');
+  }
+  S.places = d.places; S.wines = d.wines; S.bottles = d.bottles; S.history = d.history; S.buyAgain = d.buyAgain;
+  for (const [wid, src] of Object.entries(images || {})) if (S.wines[wid] && /^data:image\//.test(src)) { if (!cloud() || !sameHH) { S.wines[wid].img = true; setImg(wid, src); } }
+  UI.place = null; UI.section = null; UI.wall = null; UI.wine = null;
+  save(); if (cloud()) await bkWaitPush();
+  try { const m = JSON.parse(localStorage.getItem('wv2.bk.' + bkHH()) || '{}'); delete m.local; delete m.cloud; localStorage.setItem('wv2.bk.' + bkHH(), JSON.stringify(m)); } catch (e) {}
 }
 
 /* ---------- tillbaka (knapp och telefonens bakåt) ---------- */
@@ -2232,7 +2458,7 @@ document.addEventListener('click', e => {
   act(a, id, v, t, e);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (UI.ov) closeOv(); else if (UI.wine) { UI.wine = null; renderOv(); } else if (UI.settings) { UI.settings = false; renderOv(); } else if (UI.sel) { act('cancelSel'); } }
+  if (e.key === 'Escape') { if (UI.ov) closeOv(); else if (UI.wine) { UI.wine = null; renderOv(); } else if (UI.backup) { UI.backup = false; UI.auth ? render() : renderOv(); } else if (UI.settings) { UI.settings = false; renderOv(); } else if (UI.sel) { act('cancelSel'); } }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.cell[role=button]')) { e.preventDefault(); e.target.click(); }
   if (e.key === 'Enter' && e.target.id === 'tin') act('textOk');
   if (e.key === 'Enter' && e.target.id === 'ean') act('eanGo');
@@ -2267,6 +2493,7 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', () => { ocrDrag = null; });
 document.addEventListener('pointercancel', () => { ocrDrag = null; });
 document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'bkfile') { const f = e.target.files && e.target.files[0]; if (!f) return; f.text().then(t => { const x = bkParseFile(t); UI.ov = {k:'bkrestore', file: {...x, counts: bkCounts(x.data)}}; renderOv(); }).catch(() => toast('Filen kunde inte läsas. Välj en fil som du har laddat ner från WineVault.')); return; }
   const t = e.target;
   if (t.id === 'ocrfile' && t.files && t.files[0]) { ocrRun(t.files[0]); t.value = ''; return; }
   if (t.id === 'dsort') { S.settings.defaultSort = t.value; UI.sort = t.value; save(); }
@@ -2331,6 +2558,18 @@ function act(a, id, v, t, e) {
                 if (v === 'forv' && UI.tab !== 'forv') UI.forvMode = 'inn';
                 UI.tab = v; UI.ov = null; UI.wine = null; UI.settings = false; if (v !== 'forv') { UI.sel = null; UI.placing = null; } if (v === 'add' && !UI.add) UI.add = null; render(); window.scrollTo(0, 0); break;
     case 'settings': UI.settings = true; renderOv(); break;
+    case 'backup': UI.backup = true; BK.snaps = null; BK.cloud = null; renderOv(); bkLoad(); break;
+    case 'bkClose': UI.backup = false; UI.ov = null; UI.auth ? render() : renderOv(); break;
+    case 'bkPick': UI.ov = {k:'bkrestore', id}; renderOv(); break;
+    case 'bkNow': BK.busy = 'now'; renderOv(); (async () => { let ok = true; try { await bkSaveLocal('manual'); } catch (x) { ok = false; } try { if (cloud()) await bkSaveCloud(true); } catch (x) { ok = false; } try { const m = JSON.parse(localStorage.getItem('wv2.bk.' + bkHH()) || '{}'); m.local = today(); if (cloud() && ok) m.cloud = today(); localStorage.setItem('wv2.bk.' + bkHH(), JSON.stringify(m)); } catch (x) {} BK.busy = ''; toast(ok ? 'Kopian är sparad.' : 'Kopian sparades i telefonen men inte i molnet. Försök igen när du är uppkopplad.'); bkLoad(); bkThumbs(); })(); break;
+    case 'bkFile': BK.busy = 'file'; renderOv(); bkFileNow().catch(() => toast('Filen kunde inte skapas.')).finally(() => { BK.busy = ''; renderOv(); }); break;
+    case 'bkOpenFile': { const f = $('#bkfile'); if (f) { f.value = ''; f.click(); } break; }
+    case 'bkDl': { const r = UI.ov && UI.ov.file ? null : bkFind(id); if (!r) break; UI.ov.busy = 'dl'; renderOv(); (async () => { try { const d = await bkGetData(r); let images = {}, size = 'small'; if (r.local) images = await bkThumbMap(r.local.hh, d); else { size = 'full'; for (const w of Object.values(d.wines || {}).filter(w => w.img)) { try { const s = await imgSrc(w); if (s) images[w.id] = /^data:/.test(s) ? s : await shrinkImg(s, 1600); } catch (x) {} } } bkDownload(bkFileObj(d, {at: r.at, hh: r.local ? r.local.hh : HH, hhName: r.local ? r.local.hhName : (HHS.find(x => x.id === HH) || {}).name, by: r.by2 || r.by}, images, size), bkName(r.local ? r.local.hhName : (HHS.find(x => x.id === HH) || {}).name, r.day)); } catch (x) { if (UI.ov) UI.ov.err = 'Kopian kunde inte hämtas. Kontrollera uppkopplingen.'; } if (UI.ov) UI.ov.busy = ''; renderOv(); })(); break; }
+    case 'bkRestore': { const o = UI.ov; if (!o || o.busy) break; const r = o.file ? null : bkFind(id); if (!o.file && !r) break;
+      if (cloud() && (offline || !navigator.onLine)) { o.err = 'Du behöver vara uppkopplad för att återställa.'; renderOv(); break; }
+      o.busy = 'restore'; o.err = ''; renderOv();
+      (async () => { try { const d = o.file ? o.file.data : await bkGetData(r); await bkApply(d, o.file ? o.file.images : {}, o.file ? (!cloud() || o.file.hh === HH) : true); UI.ov = null; toast('Klart. Det du hade innan finns sparat som Före återställning.'); render(); bkLoad(); }
+        catch (x) { console.warn('WineVault återställ', x); o.busy = ''; o.err = 'Återställningen blev inte klar. Kontrollera uppkopplingen och försök igen. Det du hade innan finns sparat som Före återställning.'; renderOv(); } })(); break; }
     case 'closeSettings': UI.settings = false; render(); break;
     case 'closeOv': closeOv(); break;
     case 'confirmOk': { const fn = o.fn; UI.ov = null; fn(); save(); render(); break; }
@@ -2526,7 +2765,7 @@ function act(a, id, v, t, e) {
     case 'copyExp': { const txt = $('#exp').value; navigator.clipboard && navigator.clipboard.writeText(txt).then(() => toast('Kopierat.'), () => { $('#exp').select(); toast('Markera och kopiera texten manuellt.'); }); break; }
     case 'importSheet': UI.ov = {k:'import'}; renderOv(); break;
     case 'doImport': { try { const d = JSON.parse($('#imp').value); if (!d || !Array.isArray(d.places)) throw 0; const keep = {settings: S.settings, profile: S.profile}; S = cloud() ? remapIds(d) : merge(d); if (cloud()) { S.settings = keep.settings; S.profile = keep.profile; } UI.ov = null; UI.place = null; save(); render(); toast('Importen är klar.'); } catch (x) { $('#imperr').textContent = 'Texten kunde inte läsas. Klistra in hela exporten.'; } break; }
-    case 'wipe': confirmDlg('Rensa all data?', 'Alla platser, viner och historik tas bort. Det går inte att ångra.', 'Rensa', () => { const keep = {...S.settings}; S = defaults(); S.settings = {...keep, introSeen:true}; UI.place = null; UI.section = null; UI.settings = false; }, true); break;
+    case 'wipe': confirmDlg('Rensa all data?', 'Alla platser, viner och historik tas bort. Det går inte att ångra.', 'Rensa', () => { bkSaveLocal('pre', bkData(), 'Före rensning').catch(() => {}); const keep = {...S.settings}; S = defaults(); S.settings = {...keep, introSeen:true}; UI.place = null; UI.section = null; UI.settings = false; }, true); break;
     case 'showIntro': UI.settings = false; UI.intro = true; renderOv(); break;
     case 'introNext': { const sl = $('#slides'); const i = Math.round(sl.scrollLeft / sl.clientWidth); if (i >= INTRO.length - 1) act('introDone'); else sl.scrollTo({left: (i + 1) * sl.clientWidth, behavior:'smooth'}); break; }
     case 'introDone': UI.intro = false; S.settings.introSeen = true; save(); render(); break;
@@ -2634,6 +2873,8 @@ function secEnd() {
 }
 
 /* ---------- start ---------- */
+// För automatiska tester.
+window.__wv = {get S() { return S; }, save, bkAll, bkWaitPush, pendingCount, autoBackup};
 if (CFG) bootCloud(); else { render(); connectDb(); }
 }
 </script>

@@ -360,3 +360,39 @@ create table if not exists public.ocr_dict (
 );
 alter table public.ocr_dict enable row level security;
 grant all on public.ocr_dict to service_role;
+
+-- Håll projektet vaket: anropas var tredje dag av GitHub (.github/workflows/keepalive.yml).
+create or replace function public.keepalive() returns timestamptz
+language sql stable as $$ select now() $$;
+grant execute on function public.keepalive() to anon, authenticated;
+
+-- =========================================================
+-- Säkerhetskopior i molnet: en kopia per hushåll och dag, sparas i 30 dagar.
+-- =========================================================
+create table if not exists public.backups (
+  household_id uuid not null references public.households(id) on delete cascade,
+  day date not null,
+  hash text,
+  counts jsonb,
+  made_by text,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (household_id, day)
+);
+alter table public.backups enable row level security;
+grant select, insert, update on public.backups to authenticated;
+drop policy if exists wv_backups_read on public.backups;
+create policy wv_backups_read on public.backups for select to authenticated using (public.is_member(household_id));
+drop policy if exists wv_backups_insert on public.backups;
+create policy wv_backups_insert on public.backups for insert to authenticated with check (public.is_member(household_id));
+drop policy if exists wv_backups_update on public.backups;
+create policy wv_backups_update on public.backups for update to authenticated using (public.is_member(household_id)) with check (public.is_member(household_id));
+create or replace function public.backups_prune() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.backups where household_id = new.household_id and day < new.day - 30;
+  return new;
+end $$;
+drop trigger if exists backups_prune on public.backups;
+create trigger backups_prune after insert on public.backups
+  for each row execute function public.backups_prune();

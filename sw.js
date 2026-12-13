@@ -1,5 +1,5 @@
 // WineVault service worker: appen fungerar utan uppkoppling. Data hanteras av appen själv.
-const V = 'wv-3.8.4';
+const V = 'wv-3.9.0';
 const VEND = 'wv-vendor-1'; // bibliotek med versionsnummer i namnet: sparas mellan uppdateringar
 const FILES = ['./', './index.html', './config.js', './manifest.json', './vendor/supabase-2.45.4.js', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
