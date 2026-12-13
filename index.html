@@ -67,7 +67,7 @@ h3{font-size:16px;margin:0;font-weight:600}
 <style>
 /* Flikar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid #2E2629;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:20}
-nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .tab{position:relative;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#e6e6e6;padding:0 30px 0 8px}
 .tab svg{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;color:#fff}
 .tab.on{background:#1D2E24;color:#fff;box-shadow:inset 0 -3px 0 var(--acc)}
@@ -223,6 +223,21 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .hero img{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);object-fit:contain}
 .hero svg{height:70%;width:auto}
 .prof{display:grid;grid-template-columns:90px 1fr 26px;gap:8px 10px;align-items:center;font-size:14px}
+.hm-hi{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:700;margin:4px 0 2px}.hm-sub{color:var(--mut);margin:0 0 18px}
+.hm-sec{margin-bottom:22px}.hm-sh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}.hm-sh h2{margin:0;font-size:18px}.hm-sh button{color:#6BBF8E;font-size:14px;font-weight:600}
+.hm-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}.hm-strip::-webkit-scrollbar{display:none}
+.hm-nw{flex:none;width:112px;scroll-snap-align:start;background:var(--card);border-radius:14px;padding:8px;text-align:center;color:var(--ink)}
+.hm-nw .p{position:relative;display:block;width:100%;height:120px;margin-bottom:6px}.hm-nw .p img,.hm-nw .p svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.hm-nw b{display:block;font-size:13px;line-height:1.25;height:33px;overflow:hidden}.hm-nw span{font-size:12px;color:var(--mut)}
+.hm-pill{display:inline-block;font-size:12px;background:#3a2a1a;color:#E8C27A;border-radius:8px;padding:3px 8px;margin-top:8px}
+.hm-res{display:flex;gap:12px;align-items:center;width:100%;background:#22312A;border-radius:14px;padding:10px 12px;margin-top:10px;text-align:left;color:var(--ink)}
+.hm-res .p{position:relative;display:block;width:40px;height:72px;flex:none}.hm-res .p img,.hm-res .p svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.hm-res em{font-style:normal;font-size:12px;color:#6BBF8E}.hm-res b{display:block;font-size:15px}.hm-res span{font-size:13px;color:#b9c4bd}
+.hm-season{background:var(--card);border:1px solid #5a3a2a;border-radius:16px;padding:14px}.hm-season h3{margin:0 0 6px;font-size:16px;display:flex;gap:8px;align-items:center}
+.hm-xr{display:flex;justify-content:space-between;gap:10px;width:100%;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:var(--ink);text-align:left}.hm-xr span{color:var(--mut);text-align:right}
+.hm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hm-st{background:var(--card);border-radius:14px;padding:12px 14px}.hm-st b{display:block;font-size:22px}.hm-st span{font-size:13px;color:var(--mut)}
+.nwl{display:flex;gap:12px;align-items:center;width:100%;background:#22312A;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:left;color:var(--ink)}
+.nwl .p{position:relative;display:block;width:44px;height:84px;flex:none}.nwl .p img,.nwl .p svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.nwl b{display:block;font-size:15px}.nwl span{font-size:13px;color:#b9c4bd}
 .tcks{display:flex;justify-content:space-around;text-align:center;gap:6px}.tck{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1}.tck svg{width:64px;height:64px}.tck b{font-size:17px}.tck span{font-size:13px;color:var(--mut)}
 .chip:has(.fico){display:inline-flex;align-items:center;gap:6px}.fico{width:20px;height:20px;flex:none;color:#6BBF8E;display:inline-block}.chip.on .fico{color:#fff}.chip.on .fico{color:#fff}
 .pbar{height:8px;border-radius:4px;background:#463B3E;overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc2)}
@@ -284,7 +299,7 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .sghost2{position:fixed;z-index:60;pointer-events:none;min-width:150px;background:var(--card2);border:1.5px solid var(--acc);border-radius:10px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.55);transform:translate(-50%,-60%) rotate(-3deg)}
 .sghost2 b{display:block;font-size:15px}.sghost2 span{font-size:13px;color:var(--mut)}
 /* Flikar (ny design) */
-.tabs .tab{flex-direction:column;gap:3px;height:62px;padding:6px 4px;font-size:14px;font-weight:600;color:#CFC6C3;border:1.5px solid transparent}
+.tabs .tab{flex-direction:column;gap:3px;height:62px;padding:6px 2px;font-size:13px;font-weight:600;color:#CFC6C3;border:1.5px solid transparent}
 .tabs .tab svg{position:static;transform:none;width:26px;height:26px;color:currentColor}
 .tabs .tab.on{background:#1D2E24;border-color:var(--acc);color:#fff;box-shadow:none}
 .tabs .tab .badge{top:2px;right:16px}
@@ -426,6 +441,7 @@ const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'non
 const IC = {
   chevDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
   store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>`,
   shelf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 9h14M5 15h14"/></svg>`,
   bottleO: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5h3v4.2c0 .9 2.5 2.1 2.5 5.3V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20v-8c0-3.2 2.5-4.4 2.5-5.3z"/></svg>`,
   plusC: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
@@ -789,7 +805,7 @@ const avgRating = wid => { const r = []; for (const h of S.history) if (h.wineId
 const pendingRatings = () => S.history.filter(h => !Object.values(h.ratings || {}).some(v => v));
 
 /* ---------- UI-tillstånd ---------- */
-const UI = {tab:'forv', place:null, section:null, edit:false, sel:null, placing:null, flash:[], wine:null, q:'', chip:'alla', filt:{country:[], grape:[], food:[], place:[], drunk:false}, sort:S.settings.defaultSort, view:S.settings.defaultView, add:null, hchip:'alla', hq:'', settings:false, intro:!S.settings.introSeen, ov:null};
+const UI = {tab:'home', place:null, section:null, edit:false, sel:null, placing:null, flash:[], wine:null, q:'', chip:'alla', filt:{country:[], grape:[], food:[], place:[], drunk:false}, sort:S.settings.defaultSort, view:S.settings.defaultView, add:null, hchip:'alla', hq:'', settings:false, intro:!S.settings.introSeen, ov:null};
 let toastT = null;
 
 /* ---------- toast med ångra ---------- */
@@ -820,12 +836,13 @@ function render() {
   if (UI.moveSec && (UI.moveSec !== UI.section || UI.tab !== 'forv')) UI.moveSec = null;
   if (UI.auth) { app.innerHTML = vAuth(); renderOv(); scanSync(); const f = document.querySelector('#lu,#p1'); if (f && !f.value) f.focus(); return; }
   let main = SB ? '<div id="sync" class="syncbar" role="status" hidden></div>' : '';
-  if (UI.tab === 'forv') main += vForv();
+  if (UI.tab === 'home') main += vHome();
+  else if (UI.tab === 'forv') main += vForv();
   else if (UI.tab === 'viner') main += vViner();
   else if (UI.tab === 'add') main += vAdd();
   else main += vHist();
   const pend = pendingRatings().length;
-  const tabs = [['forv','Förvaring',IC.shelf],['viner','Viner',IC.bottleO],['add','Lägg till',IC.plusC],['hist','Historik',IC.history]];
+  const tabs = [['home','Hem',IC.home],['forv','Förvaring',IC.shelf],['viner','Viner',IC.bottleO],['add','Lägg till',IC.plusC],['hist','Historik',IC.history]];
   app.innerHTML = main + `<nav class="tabs" aria-label="Huvudmeny"><div class="in">${tabs.map(([k, n, i]) => `<button class="tab${UI.tab === k ? ' on' : ''}" data-a="tab" data-v="${k}" aria-current="${UI.tab === k ? 'page' : 'false'}">${i}<span>${n}</span>${k === 'hist' && pend ? `<span class="badge">${pend}</span>` : ''}</button>`).join('')}</div></nav>` + barHtml();
   if (UI.tab === 'viner') renderWineList();
   renderOv();
@@ -1142,6 +1159,100 @@ function histList() {
   return out;
 }
 
+/* ---------- Hem ---------- */
+const NEWS = {data: null, busy: false, err: '', byId: {}};
+function homeBottles() { return S.bottles.filter(b => S.wines[b.wineId]); }
+function loadNews(force) {
+  if (!SB || NEWS.busy) return;
+  if (!force) { try { const c = JSON.parse(localStorage.getItem('wv_news') || 'null'); if (c && Date.now() - c.t < 6 * 36e5) { setNews(c.d); return; } } catch (e) {} }
+  NEWS.busy = true;
+  sbCall({action: 'news'}).then(r => { NEWS.busy = false; NEWS.err = ''; setNews(r); try { localStorage.setItem('wv_news', JSON.stringify({t: Date.now(), d: r})); } catch (e) {} if (UI.tab === 'home' || (UI.ov && (UI.ov.k === 'news'))) { render(); renderOv(); } })
+    .catch(e => { NEWS.busy = false; NEWS.err = (e && e.message) || 'fel'; if (UI.tab === 'home') render(); });
+}
+function setNews(r) {
+  NEWS.data = r || {products: []}; NEWS.byId = {};
+  NEWS.ws = (NEWS.data.products || []).map(p => { const w = sbToWine(p); w.id = 'nw' + (p.sbId || p.artnr); w.launch = p.launch; NEWS.byId[w.id] = w; NEWS.raw = NEWS.raw || {}; NEWS.raw[w.id] = p; return w; });
+}
+const fmtDay = d => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); return ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'][x.getDay()] + ' ' + x.getDate() + ' ' + MONTHS[x.getMonth()].slice(0, 3); };
+const SEASONS = [
+  {m: [12], t: 'Till julbordet', ico: 'Dessert', rows: [['Julskinka', ['Fläsk']], ['Sill och lax', ['Fisk', 'Skaldjur']], ['Revben och prinskorv', ['Fläsk', 'Grillat']], ['Ostbrickan', ['Ost']], ['Ris à la Malta', ['Dessert']]]},
+  {m: [1, 2], t: 'Vintermat', rows: [['Grytor och stek', ['Nöt']], ['Vilt', ['Vilt']], ['Ostkväll', ['Ost']], ['Asiatiskt', ['Asiatiskt', 'Kryddstarkt']]]},
+  {m: [3, 4], t: 'Till påsken', rows: [['Lammstek', ['Lamm']], ['Sill och lax', ['Fisk']], ['Ägg och skaldjur', ['Skaldjur']], ['Påskdessert', ['Dessert']]]},
+  {m: [5], t: 'Vårkvällar', rows: [['Grillat', ['Grillat']], ['Sparris och fisk', ['Fisk', 'Grönsaker']], ['Mingel', ['Sällskapsdryck', 'Aperitif']]]},
+  {m: [6], t: 'Till midsommar', rows: [['Sill och nypotatis', ['Fisk']], ['Grillat', ['Grillat']], ['Jordgubbar', ['Dessert']], ['Skål!', ['Sällskapsdryck', 'Aperitif']]]},
+  {m: [7], t: 'Sommarkvällar', rows: [['Grillat', ['Grillat']], ['Skaldjur', ['Skaldjur']], ['Pizza i solen', ['Pizza']], ['Mingel', ['Sällskapsdryck']]]},
+  {m: [8], t: 'Till kräftskivan', rows: [['Kräftor', ['Skaldjur']], ['Västerbottenpaj', ['Ost']], ['Snacks', ['Snacks']]]},
+  {m: [9, 10, 11], t: 'Höstens mat', rows: [['Vilt och svamp', ['Vilt']], ['Lammgryta', ['Lamm']], ['Grytor', ['Nöt']], ['Ostar', ['Ost']]]},
+];
+function bestFor(foods) {
+  const home = new Map(); for (const b of homeBottles()) home.set(b.wineId, (home.get(b.wineId) || 0) + 1);
+  const ws = [...home.keys()].map(id => S.wines[id]).filter(w => (w.food || []).some(f => foods.includes(f)));
+  const rank = w => { const k = drinkStatus(w).k; return (k === 'past' ? 0 : k === 'soon' ? 1 : k === 'ready' ? 2 : k === 'none' ? 3 : 4) * 100 - (home.get(w.id) || 0); };
+  return ws.sort((a, b) => rank(a) - rank(b)).map(w => ({w, n: home.get(w.id)}));
+}
+function picBox(w) { return `<span class="p">${picHtml(w)}</span>`; }
+function vHome() {
+  const h = new Date().getHours(), hi = h < 5 ? 'God natt' : h < 10 ? 'God morgon' : h < 12 ? 'God förmiddag' : h < 17 ? 'God eftermiddag' : h < 23 ? 'God kväll' : 'God natt';
+  const bs = homeBottles(), place = (S.places.find(p => p.id === UI.place) || S.places[0] || {}).name || '';
+  let out = `<p class="hm-sub">${bs.length} ${bs.length === 1 ? 'flaska' : 'flaskor'}${S.places.length === 1 && place ? ' i ' + esc(place) : S.places.length > 1 ? ' i ' + S.places.length + ' förvaringar' : ''}</p>`;
+  // Nytt på Systembolaget
+  if (SB) {
+    if (!NEWS.data && !NEWS.busy) setTimeout(() => loadNews(), 0);
+    const ws = NEWS.ws || [], d = NEWS.data;
+    out += `<section class="hm-sec"><div class="hm-sh"><h2>Nytt på Systembolaget</h2>${ws.length ? `<button data-a="newsAll">Visa alla ${ws.length} ›</button>` : ''}</div>`;
+    if (ws.length) out += `<div class="hm-strip">${ws.map(w => `<button class="hm-nw" data-a="newsWine" data-id="${w.id}">${picBox(w)}<b>${esc(w.name)}</b><span>${w.price ? kr(w.price) : ''}</span></button>`).join('')}</div><span class="hm-pill">${d.upcoming ? 'Säljstart' : 'Släpptes'} ${fmtDay(d.date)} · tillfälligt sortiment</span>`;
+    else out += `<p class="sm mut" style="margin:0">${NEWS.busy || !NEWS.data ? 'Hämtar veckans nyheter …' : NEWS.err ? 'Kunde inte hämta nyheterna just nu.' : 'Inga nya viner i tillfälligt sortiment just nu.'}</p>`;
+    out += `</section>`;
+  }
+  // Vad blir det ikväll?
+  const have = new Set(); for (const b of bs) (S.wines[b.wineId].food || []).forEach(f => have.add(f));
+  const foods = FOODS.filter(f => have.has(f));
+  if (foods.length) {
+    const sel = UI.homeFood && foods.includes(UI.homeFood) ? UI.homeFood : null;
+    const shown = UI.homeFoodAll ? foods : foods.slice(0, 5);
+    out += `<section class="hm-sec"><div class="hm-sh"><h2>Vad blir det ikväll?</h2></div><div class="chk">${shown.map(f => `<button class="chip${sel === f ? ' on' : ''}" data-a="homeFood" data-v="${esc(f)}">${foodIco(f)}${esc(f)}</button>`).join('')}${foods.length > 5 && !UI.homeFoodAll ? `<button class="chip" data-a="homeFoodAll">Fler …</button>` : ''}</div>`;
+    if (sel) { const m = bestFor([sel]); if (m.length) { const {w, n} = m[0], b = bottlesOf(w.id).find(x => x.loc);
+      out += `<button class="hm-res" data-a="openWine" data-id="${w.id}">${picBox(w)}<span class="sp"><em>Bästa match i källaren</em><b>${esc(w.name)}${w.vintage ? ' ' + esc(w.vintage) : ''}</b><span>${b ? esc(locText(b)) + ' · ' : ''}${n} st</span></span>${IC.chev || '›'}</button>`;
+      if (m.length > 1) out += `<button class="sm" style="color:#6BBF8E;margin-top:8px" data-a="homeFoodMore" data-v="${esc(sel)}">+ ${m.length - 1} ${m.length - 1 === 1 ? 'annat vin' : 'andra viner'} som passar till ${esc(sel.toLowerCase())} ›</button>`; } }
+    out += `</section>`;
+  }
+  // Säsongstips
+  const mon = new Date().getMonth() + 1, se = SEASONS.find(x => x.m.includes(mon));
+  if (se) {
+    const rows = se.rows.map(([dish, fs]) => { const m = bestFor(fs); return m.length ? `<button class="hm-xr" data-a="openWine" data-id="${m[0].w.id}">${esc(dish)}<span>${esc(m[0].w.name)} · ${m[0].n} st</span></button>` : ''; }).filter(Boolean);
+    if (rows.length) out += `<section class="hm-sec"><div class="hm-season"><h3>${foodIco(se.ico || se.rows[0][1][0])}${esc(se.t)}</h3>${rows.join('')}</div></section>`;
+  }
+  // Källaren i siffror
+  if (bs.length) {
+    let value = 0; const countries = new Set(); let oldest = 9999;
+    for (const b of bs) { const w = S.wines[b.wineId]; value += +String(w.price || '').replace(',', '.') || 0; if (w.country) countries.add(w.country); const v = +w.vintage; if (v > 1800 && v < oldest) oldest = v; }
+    out += `<section class="hm-sec"><div class="hm-sh"><h2>Källaren i siffror</h2></div><div class="hm-stats"><div class="hm-st"><b>${bs.length}</b><span>flaskor</span></div><div class="hm-st"><b>${value ? '≈ ' + Math.round(value).toLocaleString('sv-SE') + ' kr' : '–'}</b><span>värde</span></div><div class="hm-st"><b>${countries.size}</b><span>${countries.size === 1 ? 'land' : 'länder'}</span></div><div class="hm-st"><b>${oldest < 9999 ? oldest : '–'}</b><span>äldsta årgång</span></div></div></section>`;
+  } else out += `<div class="empty"><p class="mut">Källaren är tom. Lägg till ditt första vin under Lägg till.</p></div>`;
+  return `<div class="top"><h1>${hi}</h1><button class="ib" data-a="settings" aria-label="Inställningar">${IC.gear}</button></div>` + out;
+}
+function vNewsList() {
+  const ws = (NEWS.ws || []).filter(w => !UI.newsType || w.type === UI.newsType), d = NEWS.data || {};
+  const types = [['', 'Alla'], ['rott', 'Rött'], ['vitt', 'Vitt'], ['rose', 'Rosé'], ['mouss', 'Mousserande']].filter(([k]) => !k || (NEWS.ws || []).some(w => w.type === k));
+  return `<div class="shd"><h2 style="margin:0">Nytt på Systembolaget</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>
+    <p class="sm mut" style="margin:0 0 10px">Tillfälligt sortiment · ${d.upcoming ? 'säljstart' : 'släpptes'} ${fmtDay(d.date)}</p>
+    <div class="chk" style="margin-bottom:12px">${types.map(([k, n]) => `<button class="chip${(UI.newsType || '') === k ? ' on' : ''}" data-a="newsType" data-v="${k}">${n}</button>`).join('')}</div>
+    ${ws.map(w => `<button class="nwl" data-a="newsWine" data-id="${w.id}">${picBox(w)}<span class="sp"><b>${esc(w.name)}</b><span>${[w.country, w.grape, w.price ? kr(w.price) : ''].filter(Boolean).map(esc).join(' · ')}</span>${stockSlot(w, 'tag')}</span></button>`).join('') || '<p class="mut">Inga viner av den typen.</p>'}`;
+}
+function vNewsWine(o) {
+  const w = NEWS.byId[o.id]; if (!w) return '';
+  const prof = profKeys(w).filter(([k]) => +(w.profile || {})[k] > 0);
+  const facts = [['Land', w.country], ['Region', w.region], ['Druva', w.grape], ['Alkohol', w.abv ? w.abv + ' %' : ''], ['Pris', kr(w.price)], ['Artikelnr', w.artnr]].filter(x => x[1]);
+  return `<div class="shd"><h2 style="margin:0">${esc(w.name)}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>
+    <div class="hero">${picHtml(w)}</div>
+    ${w.producer ? `<p class="mut" style="margin:8px 0 4px">${esc(w.producer)}</p>` : ''}
+    ${stockSlot(w, 'card')}
+    ${prof.length ? `<div class="card" style="margin:10px 0"><h3 style="margin:0 0 10px">Smakprofil</h3>${tasteClocks(prof, w.profile)}</div>` : ''}
+    ${(w.food || []).length ? `<div class="chk" style="margin:10px 0">${w.food.map(f => `<span class="chip on" style="pointer-events:none">${foodIco(f)}${esc(f)}</span>`).join('')}</div>` : ''}
+    ${w.desc ? `<p style="line-height:1.5">${esc(w.desc)}</p>` : ''}
+    <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <div class="row" style="margin-top:14px"><a class="btn sp" href="https://www.systembolaget.se/sok/?textQuery=${encodeURIComponent(w.artnr || w.name)}" target="_blank" rel="noopener">Systembolaget ↗</a>${cloud() && ROLE === 'reader' ? '' : `<button class="btn pri sp" data-a="newsAdd" data-id="${w.id}">Lägg till i källaren</button>`}</div>`;
+}
+
 /* ---------- overlays ---------- */
 function renderOv() {
   const ov = $('#ov'); let h = '';
@@ -1154,20 +1265,25 @@ function renderOv() {
     h += `<div class="ov${mid ? ' mid' : ''}" data-a="ovBg"><div class="sheet" role="dialog" aria-modal="true">${ovBody(o)}</div></div>`;
   }
   if (UI.intro && !UI.auth && !UI.admin) h += vIntro();
-  ov.innerHTML = h;
-  const inp = ov.querySelector('[autofocus]'); if (inp) inp.focus();
+  // Samma ruta ritas om (t.ex. ett filterval): behåll var man har skrollat och spela inte upp öppningsanimationen igen.
+  const ovKey = UI.ov ? UI.ov.k : '', oldSheet = ov.querySelector('.sheet'), keep = oldSheet && ov.dataset.k === ovKey && ovKey ? oldSheet.scrollTop : null;
+  ov.innerHTML = h; ov.dataset.k = ovKey;
+  if (keep !== null) { const ns = ov.querySelector('.sheet'); if (ns) { ns.style.animation = 'none'; ns.scrollTop = keep; } }
+  const inp = keep === null && ov.querySelector('[autofocus]'); if (inp) inp.focus();
   if (typeof scanSync === 'function') scanSync();
   if (typeof fillStock === 'function') fillStock();
 }
 function ovBody(o) {
   const hd = t => `<div class="shd"><h2 style="margin:0">${t}</h2><button class="ib" data-a="closeOv" aria-label="Stäng">${IC.x}</button></div>`;
   if (o.k === 'confirm') return `<h2>${esc(o.title)}</h2><p class="mut">${esc(o.text)}</p><div class="row" style="margin-top:16px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp ${o.danger ? 'dan' : 'pri'}" data-a="confirmOk">${esc(o.ok)} ${IC.check}</button></div>`;
+  if (o.k === 'news') return vNewsList();
+  if (o.k === 'nwine') return vNewsWine(o);
   if (o.k === 'text') return `<h2>${esc(o.title)}</h2><input id="tin" value="${esc(o.val || '')}" placeholder="${esc(o.ph || '')}" autofocus aria-label="${esc(o.title)}"><div id="terr" class="sm" style="color:var(--danger);min-height:18px"></div><div class="row" style="margin-top:8px"><button class="btn sp" data-a="closeOv">Avbryt ${IC.x}</button><button class="btn sp pri" data-a="textOk">${esc(o.ok || 'Spara')} ${IC.check}</button></div>`;
   if (o.k === 'places') { const can = !cloud() || CANLAYOUT;
     return hd('Dina förvaringar') + `<div class="list">${S.places.map(x => { let n = 0; x.sections.forEach(z => n += sectionCount(z).n); const on = x.id === curPlace().id; return `<button class="plrow${on ? ' on' : ''}" data-a="placePick" data-id="${x.id}"><span class="plic">${IC.shelf}</span><span class="sp" style="text-align:left"><b>${esc(x.name)}</b><span class="sm mut" style="display:block">${n} ${n === 1 ? 'flaska' : 'flaskor'} · ${x.sections.length} ${x.sections.length === 1 ? 'sektion' : 'sektioner'}</span></span>${on ? IC.check : ''}</button>`; }).join('')}${can ? `<button class="addsec2" style="margin-top:4px" data-a="newPlace">+ Lägg till förvaring</button>` : ''}</div>`; }
   if (o.k === 'newplace') return hd('Ny förvaring') + `<label class="lbl" for="npn" style="margin-top:0">Namn</label><input id="npn" value="${esc(o.name || '')}" placeholder="${esc((PTPL[o.tpl] || PTPL.cellar).ph)}" autofocus><span class="lbl">Typ</span><div class="chips">${Object.entries(PTPL).map(([k, t]) => `<button class="chip${o.tpl === k ? ' on' : ''}" data-a="npTpl" data-v="${k}">${t.n}</button>`).join('')}</div><p class="sm mut">${(PTPL[o.tpl] || PTPL.cellar).d}</p><button class="btn pri full" data-a="npCreate">Skapa ${IC.plus}</button>`;
   if (o.k === 'storepick') return hd('Välj din butik') + `<div class="row"><input id="stq" class="sp" value="${esc(o.q || '')}" placeholder="Lidköping" enterkeyhint="search" autofocus><button class="btn pri" data-a="storeSearch">Sök ${IC.search}</button></div>${o.busy ? '<p class="mut">Söker …</p>' : ''}${o.err ? `<p class="sm" style="color:var(--danger)">${esc(o.err)}</p>` : ''}${o.list ? (o.list.length ? `<div class="list" style="margin-top:10px">${o.list.map((x, i) => `<button class="srow" style="width:100%;text-align:left" data-a="storeChoose" data-v="${i}"><span class="tx">${esc(x.name)}<small>${esc([x.address, x.city].filter(Boolean).join(', '))}</small></span>${S.settings.store && S.settings.store.id === x.id ? IC.check : ''}</button>`).join('')}</div>` : '<p class="mut">Inga butiker hittades.</p>') : '<p class="sm mut">Skriv ort eller butikens namn.</p>'}`;
-  if (o.k === 'sbtest') return hd('Testa Systembolaget') + `<p class="sm mut" style="margin-top:0">Skriv en streckkod, ett namn eller ett artikelnummer. Visar vad funktionen systembolaget svarar.</p><input id="sbt" value="${esc(o.q || '')}" placeholder="7312040017017 eller Barolo"><div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="sbTestRun">Testa</button><button class="btn sp" data-a="sbTestRaw">Visa rådata</button></div><button class="btn full" style="margin-top:8px" data-a="sbProbe">Felsök streckkod</button><button class="btn full" style="margin-top:8px" data-a="vivTest">Testa Vivino (namn)</button><details style="margin-top:8px"><summary class="sm">Egna adresser att prova</summary><textarea id="sbpaths" rows="5" style="margin-top:6px;font-size:13px" placeholder="/sb-api-mobile/v1/...{ean}">${esc(o.paths || '')}</textarea><p class="sm mut" style="margin:4px 0 0">En per rad. {ean} byts mot streckkoden. Lämna tomt för standardlistan.</p></details>${o.out ? `<pre class="sbout">${esc(o.out)}</pre><button class="btn full" data-a="sbTestCopy">Kopiera svaret ${IC.copy}</button>` : ''}`;
+  if (o.k === 'sbtest') return hd('Testa Systembolaget') + `<p class="sm mut" style="margin-top:0">Skriv en streckkod, ett namn eller ett artikelnummer. Visar vad funktionen systembolaget svarar.</p><input id="sbt" value="${esc(o.q || '')}" placeholder="7312040017017 eller Barolo"><div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="sbTestRun">Testa</button><button class="btn sp" data-a="sbTestRaw">Visa rådata</button></div><button class="btn full" style="margin-top:8px" data-a="sbProbe">Felsök streckkod</button><button class="btn full" style="margin-top:8px" data-a="vivTest">Testa Vivino (namn)</button><button class="btn full" style="margin-top:8px" data-a="newsTest">Testa nyheter</button><details style="margin-top:8px"><summary class="sm">Egna adresser att prova</summary><textarea id="sbpaths" rows="5" style="margin-top:6px;font-size:13px" placeholder="/sb-api-mobile/v1/...{ean}">${esc(o.paths || '')}</textarea><p class="sm mut" style="margin:4px 0 0">En per rad. {ean} byts mot streckkoden. Lämna tomt för standardlistan.</p></details>${o.out ? `<pre class="sbout">${esc(o.out)}</pre><button class="btn full" data-a="sbTestCopy">Kopiera svaret ${IC.copy}</button>` : ''}`;
   if (o.k === 'binfo') { const b = S.bottles.find(x => x.id === o.id), w = b && wineOf(b); if (!w) return hd('Flaska');
     const st = drinkStatus(w), t = TYPE[w.type] || {}, n = bottlesOf(w.id).length, flag = FLAGS[(w.country || '').trim()] || '';
     const line = (ic, txt) => txt ? `<div class="bi-l"><span aria-hidden="true">${ic}</span><span>${esc(txt)}</span></div>` : '';
@@ -1738,7 +1854,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.7.2';
+const APP_VERSION = '3.8.0';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -1773,7 +1889,7 @@ function fillStock() {
   const els = document.querySelectorAll('[data-stock]'), now = Date.now(), want = new Set();
   els.forEach(el => want.add(el.dataset.stock));
   want.forEach(id => {
-    const w = S.wines[id] || (UI.add && UI.add.w && UI.add.w.id === id ? UI.add.w : null); if (!w) return;
+    const w = S.wines[id] || (UI.add && UI.add.w && UI.add.w.id === id ? UI.add.w : null) || NEWS.byId[id]; if (!w) return;
     const c = STOCK[id];
     if (c && (c.busy || now - c.t < 10 * 60000)) return;
     STOCK[id] = {t: now, busy: true, data: c && c.data};
@@ -2217,6 +2333,13 @@ function act(a, id, v, t, e) {
     case 'ocrWrite': if (UI.add) { UI.add.ocr = null; UI.add.vivAsk = true; ocrNavOff(); render(); setTimeout(() => { const el = $('#vivq'); if (el) { el.focus(); el.scrollIntoView({block: 'center'}); } }, 50); } break;
     case 'ocrWord': { const o = UI.add && UI.add.ocr, x = o && o.words[+v]; if (!x) break; x.on = !x.on; t.classList.toggle('on', x.on); const el = $('#vivq'); if (el) { el.value = ocrText(o.words); UI.add.vivq = el.value; } break; }
     case 'ocrSb': { const q = (($('#vivq') || {}).value || '').trim(); if (q.length < 2) { toast('Skriv vinets namn först.'); break; } UI.add.vivq = q; const el = $('#sbq'); if (el) { el.value = q; sbSearchUi(); } break; }
+    case 'newsAll': UI.newsType = ''; UI.ov = {k: 'news'}; navPush(); renderOv(); fillStock(); break;
+    case 'newsType': UI.newsType = v; renderOv(); fillStock(); break;
+    case 'newsWine': { const back = UI.ov && UI.ov.k === 'news' ? 'news' : null; if (!UI.ov) navPush(); UI.ov = {k: 'nwine', id, back}; renderOv(); fillStock(); break; }
+    case 'newsAdd': { const p = (NEWS.raw || {})[id]; if (!p) break; UI.ov = null; renderOv(); UI.tab = 'add'; CAM.err = ''; UI.add = {step: 'start'}; openSbForm(p); UI.add.from = {tab: 'home'}; break; }
+    case 'homeFood': UI.homeFood = UI.homeFood === v ? null : v; render(); break;
+    case 'homeFoodAll': UI.homeFoodAll = true; render(); break;
+    case 'homeFoodMore': UI.filt = {country:[], grape:[], food:[v], place:[], drunk:false}; UI.tab = 'viner'; render(); window.scrollTo(0, 0); break;
     case 'nfOk': if (UI.add) { UI.add.nf = 2; render(); } break;
     case 'vivPick': vivinoPick(+v); break;
     case 'focusSbq': { const el = $('#sbq'); if (el) { el.focus(); el.select(); el.scrollIntoView({block:'center'}); } break; }
@@ -2228,6 +2351,7 @@ function act(a, id, v, t, e) {
     case 'sbTestCopy': navigator.clipboard && navigator.clipboard.writeText(UI.ov.out || '').then(() => toast('Kopierat.'), () => toast('Kunde inte kopiera.')); break;
     case 'sbTest': UI.settings = false; UI.ov = {k:'sbtest', out:''}; renderOv(); break;
     case 'sbTestRun': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall(/^\d{8,14}$/.test(q) ? {action:'ean', ean:q} : {action:'search', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
+    case 'newsTest': { const o2 = UI.ov; o2.out = 'Hämtar …'; renderOv(); sbCall({action: 'news'}).then(r => { o2.out = JSON.stringify({datum: r.date, kommande: r.upcoming, antal: (r.products || []).length, felsök: r.debug, viner: (r.products || []).slice(0, 5).map(p => p.name + ' · ' + p.launch + ' · ' + p.assortment)}, null, 2); setNews(r); try { localStorage.setItem('wv_news', JSON.stringify({t: Date.now(), d: r})); } catch (e) {} renderOv(); }).catch(e => { o2.out = 'Fel: ' + (e.message || e); renderOv(); }); break; }
     case 'vivTest': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall({action:'vivino', q}).then(r => (r && r.products && r.products.length) ? (o2.out = JSON.stringify(r, null, 2)) : sbCall({action:'vivinoRaw', q}).then(raw => { o2.out = JSON.stringify({sökning: r, sidan: raw}, null, 2); }), e => sbCall({action:'vivinoRaw', q}).then(r => { o2.out = 'Fel: ' + e.message + '\n' + JSON.stringify(r, null, 2); }, e2 => { o2.out = 'Fel: ' + e2.message; })).then(() => { if (UI.ov === o2) renderOv(); }); break; }
     case 'sbProbe': { const q = ($('#sbt').value || '').replace(/\D/g, ''); if (q.length < 8) { toast('Skriv in en streckkod först.'); return; } const o2 = UI.ov; o2.q = q; const pe = $('#sbpaths'); o2.paths = pe ? pe.value : ''; o2.out = 'Provar olika vägar, det tar några sekunder …'; renderOv(); sbCall({action:'probe', ean:q, paths: (o2.paths || '').split('\n').map(x => x.trim()).filter(Boolean)}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }
     case 'sbTestRaw': { const q = ($('#sbt').value || '').trim(); if (!q) return; const o2 = UI.ov; o2.q = q; o2.out = 'Hämtar …'; renderOv(); sbCall({action:'raw', q}).then(r => { o2.out = JSON.stringify(r, null, 2); }, e => { o2.out = 'Fel: ' + e.message; }).then(() => { if (UI.ov === o2) renderOv(); }); break; }

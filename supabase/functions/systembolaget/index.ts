@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.7.2";
+const FN_VERSION = "3.8.0";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -113,6 +113,8 @@ function normalize(p: any) {
     desc,
     imgUrl: img,
     imgUrl2: imgCdn,
+    launch: String(p.productLaunchDate ?? "").slice(0, 10),
+    assortment: p.assortmentText ?? "",
     organic: !!p.isOrganic,
     category: lvl,
   };
@@ -304,6 +306,37 @@ Deno.serve(async (req) => {
         for (const r of od ?? []) { if (r.fix) fixes[r.word] = r.fix; else words.add(r.word); }
       } catch (_) { /* tabellen finns inte än */ }
       return json({ words: [...words].slice(0, 25000), fixes });
+    }
+    // Nytt på Systembolaget: veckans lansering i tillfälligt sortiment (viner). Prövar flera sätt att fråga.
+    if (b.action === "news") {
+      const base = `${API}?size=100&page=1&sortBy=ProductLaunchDate&sortDirection=Descending`;
+      const tries = [
+        `${base}&categoryLevel1=Vin&assortmentText=${encodeURIComponent("Tillfälligt sortiment")}`,
+        `${base}&categoryLevel1=Vin`,
+        `${base}&assortmentText=${encodeURIComponent("Tillfälligt sortiment")}`,
+        base,
+      ];
+      const day = (d: Date) => d.toISOString().slice(0, 10);
+      const now = new Date(), soon = day(new Date(now.getTime() + 21 * 864e5)), weekAgo = day(new Date(now.getTime() - 6 * 864e5));
+      const dbg: string[] = [];
+      for (const url of tries) {
+        const call = () => fetch(url, { headers: { "Ocp-Apim-Subscription-Key": apiKey, "Origin": SITE, "Referer": SITE + "/", "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
+        let r = await call();
+        if (r.status === 401 || r.status === 403) { const k = await findKey(); if (k && k !== apiKey) { apiKey = k; r = await call(); } }
+        if (!r.ok) { dbg.push(`${r.status}`); continue; }
+        const data: any = await r.json().catch(() => null);
+        const raw: any[] = data?.products ?? [];
+        const wine = raw.filter((p) => /vin/i.test(String(p.categoryLevel1 ?? "")) && /tillfälligt/i.test(String(p.assortmentText ?? "")) && p.productLaunchDate);
+        dbg.push(`${raw.length}→${wine.length}`);
+        if (!wine.length) continue;
+        const dates = [...new Set(wine.map((p) => String(p.productLaunchDate).slice(0, 10)))].filter((d) => d <= soon).sort();
+        // Veckans släpp: första lanseringen från förra veckan och framåt, annars den senaste.
+        const pick = dates.find((d) => d >= weekAgo) ?? dates[dates.length - 1];
+        if (!pick) continue;
+        const list = wine.filter((p) => String(p.productLaunchDate).slice(0, 10) === pick).map((p) => normalize(p));
+        return json({ date: pick, upcoming: pick > day(now), products: list, debug: dbg.join(" | ") });
+      }
+      return json({ date: "", products: [], debug: dbg.join(" | ") });
     }
     if (b.action === "ocrlearn") {
       const clean = (t: unknown) => String(t ?? "").normalize("NFC").replace(/^[^\p{L}]+|[^\p{L}']+$/gu, "").slice(0, 30);
