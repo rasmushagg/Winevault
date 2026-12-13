@@ -813,18 +813,23 @@ function windowOf(w) {
   if (!S.settings.guessWindow) return null;
   const base = +w.vintage || added;
   const st = (w.style || '').toLowerCase(); let a = 1, z = 4;
-  if (w.type === 'rott') { if (/kraftig|stram|fyllig|nyanserad/.test(st)) { a = 4; z = 15; } else if (/lätt|mjuk/.test(st)) { a = 0; z = 4; } else { a = 2; z = 8; } }
-  else if (w.type === 'vitt') { if (/fyllig|ek|rik/.test(st)) { a = 1; z = 8; } else { a = 0; z = 5; } }
+  // Grund efter Systembolagets smaktyp. Stramt & nyanserat är de röda som oftast går att lagra.
+  if (w.type === 'rott') { if (/stram|nyanserad/.test(st)) { a = 3; z = 12; } else if (/kraftig|fyllig/.test(st)) { a = 2; z = 8; } else if (/mustig|kryddig/.test(st)) { a = 1; z = 5; } else if (/lätt|mjuk|bärig|fruktig/.test(st)) { a = 0; z = 4; } else { a = 1; z = 6; } }
+  else if (w.type === 'vitt') { if (/fyllig|ek|rik|sammansatt/.test(st)) { a = 1; z = 7; } else { a = 0; z = 4; } }
   else if (w.type === 'rose') { a = 0; z = 2; }
   else if (w.type === 'mouss') { if (+w.vintage) { a = 3; z = 12; } else { a = 0; z = 2; } }
   else if (w.type === 'sott') { a = 2; z = 15; }
   else if (w.type === 'stark') { a = 0; z = 20; }
-  // Det som gör ett vin lagringsbart enligt Systembolaget: strävhet, fruktsyra, sötma och pris.
-  const p = w.profile || {}, tan = +p.tannin || 0, acid = +p.acid || 0, sweet = +p.sweet || 0, price = +String(w.price || '').replace(',', '.') || 0, why = [];
-  if (w.type === 'rott' && tan) { if (tan >= 9) { a += 1; z += 4; why.push(`Strävhet ${tan} av 12`); } else if (tan <= 4) { z -= 2; why.push(`Låg strävhet (${tan})`); } }
-  if ((w.type === 'rott' || w.type === 'vitt') && acid >= 9) { z += 2; why.push(`Fruktsyra ${acid} av 12`); }
+  // Det som gör ett vin lagringsbart enligt Systembolaget: strävhet, fruktsyra, fat, sötma och pris.
+  const p = w.profile || {}, tan = +p.tannin || 0, acid = +p.acid || 0, sweet = +p.sweet || 0, cas = +w.casque || 0, price = +String(w.price || '').replace(',', '.') || 0, why = [];
+  if (w.type === 'rott' && tan) { if (tan >= 10) { a += 1; z += 3; why.push(`Strävhet ${tan} av 12`); } else if (tan >= 9) { z += 2; why.push(`Strävhet ${tan} av 12`); } else if (tan <= 4) { z -= 2; why.push(`Låg strävhet (${tan})`); } }
+  if ((w.type === 'rott' || w.type === 'vitt') && acid) { if (acid >= 10) { z += 2; why.push(`Fruktsyra ${acid} av 12`); } else if (acid >= 9) { z += 1; why.push(`Fruktsyra ${acid} av 12`); } }
+  if ((w.type === 'rott' || w.type === 'vitt') && cas >= 5) { z += 1; why.push(`Fatkaraktär ${cas} av 12`); }
+  // Områden och viner som är kända för att lagras länge.
+  const fam = [w.name, w.region, w.style].join(' ').match(/barolo|barbaresco|brunello|amarone|taurasi|pauillac|margaux|saint[- ]julien|saint[- ]est[eè]phe|pessac|pomerol|saint[- ]émilion grand cru|hermitage|côte[- ]rôtie|châteauneuf|gran reserva|priorat|ribera del duero|vintage port|sauternes|tokaji|grand cru/i);
+  if (fam && w.type !== 'rose') { z += 5; why.push(fam[0].replace(/^\w/, c => c.toUpperCase()) + ' lagras ofta länge'); }
   if (w.type === 'vitt' && sweet >= 8) { z += 6; why.push(`Sötma ${sweet} av 12`); }
-  if (price && w.type !== 'rose') { if (price >= 300) { a += 1; z += 4; why.push(`Pris ${Math.round(price)} kr`); } else if (price >= 150) { z += 2; why.push(`Pris ${Math.round(price)} kr`); } else if (price < 100) { z = Math.max(a + 1, z - 2); why.push(`Pris ${Math.round(price)} kr`); } }
+  if (price && w.type !== 'rose') { if (price >= 400) { a += 1; z += 5; why.push(`Pris ${Math.round(price)} kr`); } else if (price >= 250) { z += 3; why.push(`Pris ${Math.round(price)} kr`); } else if (price >= 150) { z += 1; why.push(`Pris ${Math.round(price)} kr`); } else if (price < 100) { z = Math.max(a + 1, z - 2); why.push(`Pris ${Math.round(price)} kr`); } }
   if (w.style) why.push(w.style);
   return {from: base + a, to: base + Math.max(a + 1, z), guess: true, src: 'guess', why};
 }
@@ -1649,6 +1654,7 @@ function sbToWine(p, ean) {
   Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', imgUrl2: p.imgUrl2 || '', sbId: p.sbId || '', organic: !!p.organic, src: p.src || 'sb', vivinoUrl: p.vivinoUrl || '', rating: p.rating || null});
   const pp = p.profile || {}; w.profile = {body: pp.body || '', tannin: pp.tannin || '', sweet: pp.sweet || '', acid: pp.acid || ''};
   if (p.storage) w.storage = p.storage;
+  if (p.casque) w.casque = p.casque;
   w.food = (p.food || []).filter(f => FOODS.includes(f));
   return w;
 }
@@ -1955,7 +1961,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.8.2';
+const APP_VERSION = '3.8.3';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;

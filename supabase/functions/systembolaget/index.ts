@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.8.2";
+const FN_VERSION = "3.8.3";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -82,7 +82,7 @@ function findStorage(p: any): string {
   for (const [k, v] of Object.entries(p ?? {})) {
     if (typeof v !== "string" || v.length > 2000) continue;
     for (const sent of v.split(/(?<=[.!?])\s+/)) if (/lagr|drickfärdig|drickklar/i.test(sent) && !/lagrats på|fatlagr|lagrad på/i.test(sent)) out.push(sent.trim());
-    if (/^(isStorable|storage|cellaring)/i.test(k)) out.push(String(v));
+    if (/^(isStorable|storage|preservable|cellaring)/i.test(k)) out.push(String(v));
   }
   return [...new Set(out)].slice(0, 3).join(" ");
 }
@@ -125,6 +125,7 @@ function normalize(p: any) {
     imgUrl2: imgCdn,
     launch: String(p.productLaunchDate ?? "").slice(0, 10),
     storage: findStorage(p),
+    casque: num(p.tasteClockCasque),
     assortment: p.assortmentText ?? "",
     organic: !!p.isOrganic,
     category: lvl,
