@@ -824,10 +824,16 @@ function windowOf(w) {
   const p = w.profile || {}, tan = +p.tannin || 0, acid = +p.acid || 0, sweet = +p.sweet || 0, cas = +w.casque || 0, price = +String(w.price || '').replace(',', '.') || 0, why = [];
   if (w.type === 'rott' && tan) { if (tan >= 10) { a += 1; z += 3; why.push(`Strävhet ${tan} av 12`); } else if (tan >= 9) { z += 2; why.push(`Strävhet ${tan} av 12`); } else if (tan <= 4) { z -= 2; why.push(`Låg strävhet (${tan})`); } }
   if ((w.type === 'rott' || w.type === 'vitt') && acid) { if (acid >= 10) { z += 2; why.push(`Fruktsyra ${acid} av 12`); } else if (acid >= 9) { z += 1; why.push(`Fruktsyra ${acid} av 12`); } }
-  if ((w.type === 'rott' || w.type === 'vitt') && cas >= 5) { z += 1; why.push(`Fatkaraktär ${cas} av 12`); }
+  // Fatlagring hos producenten (t.ex. Systembolagets rubrik Lagring eller "med fatkaraktär") ger ett längre fönster.
+  const txt = [w.storage, w.desc].filter(Boolean).join(' ');
+  const oak = /ekfat|på fat|barrique|fatkaraktär|fatlagr|lagrades[^.]{0,60}fat/i.test(txt);
+  if ((w.type === 'rott' || w.type === 'vitt') && (oak || cas >= 5)) { z += oak ? 2 : 1; why.push(oak ? 'Lagrat på fat' : `Fatkaraktär ${cas} av 12`); }
   // Områden och viner som är kända för att lagras länge.
   const fam = [w.name, w.region, w.style].join(' ').match(/barolo|barbaresco|brunello|amarone|taurasi|pauillac|margaux|saint[- ]julien|saint[- ]est[eè]phe|pessac|pomerol|saint[- ]émilion grand cru|hermitage|côte[- ]rôtie|châteauneuf|gran reserva|priorat|ribera del duero|vintage port|sauternes|tokaji|grand cru/i);
   if (fam && w.type !== 'rose') { z += 5; why.push(fam[0].replace(/^\w/, c => c.toUpperCase()) + ' lagras ofta länge'); }
+  // Kvalitetsnivå i namnet.
+  const q = !fam && [w.name, w.style].join(' ').match(/\b(superior|grand superior|riserva|reserva|gran reserva|grand cru|premier cru|1er cru|crianza|réserve|reserve)\b/i);
+  if (q && w.type !== 'rose') { z += /crianza|réserve|reserve/i.test(q[0]) ? 1 : 2; why.push(q[0].replace(/^\w/, c => c.toUpperCase())); }
   if (w.type === 'vitt' && sweet >= 8) { z += 6; why.push(`Sötma ${sweet} av 12`); }
   if (price && w.type !== 'rose') { if (price >= 400) { a += 1; z += 5; why.push(`Pris ${Math.round(price)} kr`); } else if (price >= 250) { z += 3; why.push(`Pris ${Math.round(price)} kr`); } else if (price >= 150) { z += 1; why.push(`Pris ${Math.round(price)} kr`); } else if (price < 100) { z = Math.max(a + 1, z - 2); why.push(`Pris ${Math.round(price)} kr`); } }
   if (w.style) why.push(w.style);
@@ -1961,7 +1967,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '3.8.4';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
