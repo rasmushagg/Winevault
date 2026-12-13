@@ -7,7 +7,7 @@
 //   {action:'raw', q}           visa Systembolagets svar oförändrat (för felsökning)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 // Versionen visas i appen under Inställningar, så att man ser att rätt kod är deployad.
-const FN_VERSION = "3.8.0";
+const FN_VERSION = "3.8.2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -76,6 +76,16 @@ function foodFromText(t: string) {
 }
 const sentence = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : "");
 
+// Lagringsråd: leta i alla textfält efter meningar om lagring eller att vinet är drickfärdigt.
+function findStorage(p: any): string {
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(p ?? {})) {
+    if (typeof v !== "string" || v.length > 2000) continue;
+    for (const sent of v.split(/(?<=[.!?])\s+/)) if (/lagr|drickfärdig|drickklar/i.test(sent) && !/lagrats på|fatlagr|lagrad på/i.test(sent)) out.push(sent.trim());
+    if (/^(isStorable|storage|cellaring)/i.test(k)) out.push(String(v));
+  }
+  return [...new Set(out)].slice(0, 3).join(" ");
+}
 function normalize(p: any) {
   // Mobilgränssnittet kan ange smakklockorna som en lista i stället för egna fält.
   if (Array.isArray(p.tasteClocks)) for (const t of p.tasteClocks) { const k = String(t.key ?? ""); const key = k.charAt(0).toLowerCase() + k.slice(1); if (p[key] === undefined || p[key] === null) p[key] = t.value; }
@@ -114,6 +124,7 @@ function normalize(p: any) {
     imgUrl: img,
     imgUrl2: imgCdn,
     launch: String(p.productLaunchDate ?? "").slice(0, 10),
+    storage: findStorage(p),
     assortment: p.assortmentText ?? "",
     organic: !!p.isOrganic,
     category: lvl,

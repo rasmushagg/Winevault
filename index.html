@@ -248,6 +248,9 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .cmore{color:#6BBF8E;font-size:14px;margin-top:6px}
 .cblend{margin:4px 0 4px 10px;border-left:2px solid #8E7FB5;padding-left:10px}.cblend button{display:block;width:100%;text-align:left;padding:5px 0;color:var(--ink)}.cblend b{display:block;font-size:14px}.cblend span{font-size:13px;color:var(--mut)}
 .cyr{display:flex;align-items:flex-end;gap:5px;height:104px;padding-top:4px}.cyr div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cyr i{display:block;width:100%;background:#6BBF8E;border-radius:3px 3px 0 0}.cyr small{font-size:12px;color:var(--mut);margin-top:4px}.cyr .cnum{font-size:11px;color:var(--mut);margin-bottom:2px}
+.dwin{margin-bottom:14px}.dwh{display:flex;justify-content:space-between;align-items:center}.dwh b{font-size:17px}.dsrc{font-size:12px;border-radius:8px;padding:2px 9px}
+.dbig{font-size:22px;font-weight:600;margin:6px 0 10px}.dtl{position:relative;height:30px;margin:0 6px}.dtl i{position:absolute;display:block}.dtl .db{left:0;right:0;top:13px;height:8px;border-radius:4px;background:#3A3135}.dtl .dw{top:13px;height:8px;border-radius:4px;background:#6BBF8E}.dtl .dn{top:6px;width:2px;height:22px;background:var(--ink)}.dtl .dnl{position:absolute;top:-8px;font-size:11px;transform:translateX(-50%)}
+.dax{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin:0 6px}.dwhy{font-size:14px;color:var(--mut);margin-top:10px}.dwhy b{color:var(--ink);font-weight:500}.dchip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:12px;padding:3px 9px;margin:6px 6px 0 0}.dedit{color:#6BBF8E;font-size:14px;margin-top:10px}
 .tcks{display:flex;justify-content:space-around;text-align:center;gap:6px}.tck{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1}.tck svg{width:64px;height:64px}.tck b{font-size:17px}.tck span{font-size:13px;color:var(--mut)}
 .chip:has(.fico){display:inline-flex;align-items:center;gap:6px}.fico{width:20px;height:20px;flex:none;color:#6BBF8E;display:inline-block}.chip.on .fico{color:#fff}.chip.on .fico{color:#fff}
 .pbar{height:8px;border-radius:4px;background:#463B3E;overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc2)}
@@ -789,18 +792,55 @@ function locText(b) {
   const f = findRack(b.loc.rack); if (!f) return 'Oplacerad';
   return `${f.p.name} › ${f.s.name} › ${rackLabel(f.s, f.r)}`;
 }
+// Lagringsråd i Systembolagets text, t.ex. "Kan lagras 5–8 år" eller "Drickfärdigt nu men kan lagras 10 år".
+function storageHint(w) {
+  // Bara meningar om att lagra hemma, inte om hur vinet har lagrats på fat.
+  const txt = [w.storage, w.desc].filter(Boolean).join(' ').split(/(?<=[.!?])\s+/).filter(x => /lagr|drickfärdig|drickklar/i.test(x) && !/lagrats|fatlagr|lagrad|lagring på/i.test(x)).join(' ');
+  if (!txt) return null;
+  const sent = f => (txt.split(/(?<=[.!?])\s+/).find(x => x.includes(f)) || f).trim();
+  let m = txt.match(/lagr\w*[^.]{0,40}?(\d{1,2})\s*(?:[–-]|till)\s*(\d{1,2})\s*år/i);
+  if (m) return {a: 0, z: +m[2], txt: sent(m[0])};
+  m = txt.match(/lagr\w*[^.]{0,40}?(\d{1,2})\s*år/i) || txt.match(/(\d{1,2})\s*år[^.]{0,20}lagr/i);
+  if (m) return {a: 0, z: +m[1], txt: sent(m[0])};
+  if (/drickfärdig|drickklar/i.test(txt) && !/lagr/i.test(txt)) { const t = txt.match(/[^.]*(drickfärdig|drickklar)[^.]*/i); return {a: 0, z: 2, txt: t ? t[0].trim() : 'Drickfärdigt'}; }
+  return null;
+}
 function windowOf(w) {
-  if (w.drinkFrom || w.drinkTo) return {from: +w.drinkFrom || null, to: +w.drinkTo || null, guess:false};
+  if (w.drinkFrom || w.drinkTo) return {from: +w.drinkFrom || null, to: +w.drinkTo || null, guess: false, src: 'own'};
+  const added = w.added ? +w.added.slice(0, 4) : YEAR;
+  const sh = storageHint(w);
+  if (sh) return {from: added + sh.a, to: added + sh.z, guess: false, src: 'sb', why: [sh.txt.replace(/^\w/, c => c.toUpperCase())]};
   if (!S.settings.guessWindow) return null;
-  const base = +w.vintage || (w.added ? +w.added.slice(0,4) : YEAR);
+  const base = +w.vintage || added;
   const st = (w.style || '').toLowerCase(); let a = 1, z = 4;
-  if (w.type === 'rott') { if (/kraftig|stram|fyllig/.test(st)) { a = 4; z = 15; } else if (/lätt|mjuk/.test(st)) { a = 0; z = 4; } else { a = 2; z = 8; } }
+  if (w.type === 'rott') { if (/kraftig|stram|fyllig|nyanserad/.test(st)) { a = 4; z = 15; } else if (/lätt|mjuk/.test(st)) { a = 0; z = 4; } else { a = 2; z = 8; } }
   else if (w.type === 'vitt') { if (/fyllig|ek|rik/.test(st)) { a = 1; z = 8; } else { a = 0; z = 5; } }
   else if (w.type === 'rose') { a = 0; z = 2; }
   else if (w.type === 'mouss') { if (+w.vintage) { a = 3; z = 12; } else { a = 0; z = 2; } }
   else if (w.type === 'sott') { a = 2; z = 15; }
   else if (w.type === 'stark') { a = 0; z = 20; }
-  return {from: base + a, to: base + z, guess: true};
+  // Det som gör ett vin lagringsbart enligt Systembolaget: strävhet, fruktsyra, sötma och pris.
+  const p = w.profile || {}, tan = +p.tannin || 0, acid = +p.acid || 0, sweet = +p.sweet || 0, price = +String(w.price || '').replace(',', '.') || 0, why = [];
+  if (w.type === 'rott' && tan) { if (tan >= 9) { a += 1; z += 4; why.push(`Strävhet ${tan} av 12`); } else if (tan <= 4) { z -= 2; why.push(`Låg strävhet (${tan})`); } }
+  if ((w.type === 'rott' || w.type === 'vitt') && acid >= 9) { z += 2; why.push(`Fruktsyra ${acid} av 12`); }
+  if (w.type === 'vitt' && sweet >= 8) { z += 6; why.push(`Sötma ${sweet} av 12`); }
+  if (price && w.type !== 'rose') { if (price >= 300) { a += 1; z += 4; why.push(`Pris ${Math.round(price)} kr`); } else if (price >= 150) { z += 2; why.push(`Pris ${Math.round(price)} kr`); } else if (price < 100) { z = Math.max(a + 1, z - 2); why.push(`Pris ${Math.round(price)} kr`); } }
+  if (w.style) why.push(w.style);
+  return {from: base + a, to: base + Math.max(a + 1, z), guess: true, src: 'guess', why};
+}
+// Tidslinje för drickfönstret på vinets sida.
+function windowCard(w) {
+  const d = windowOf(w); if (!d || (!d.from && !d.to)) return '';
+  const from = d.from || d.to - 3, to = d.to || d.from + 5, lo = Math.min(from, YEAR) - 2, hi = Math.max(to, YEAR) + 2, span = hi - lo;
+  const pct = y => Math.round((y - lo) / span * 100), st = drinkStatus(w), late = st.k === 'soon' || st.k === 'past';
+  const lab = d.src === 'own' ? ['Eget', '#22392C', '#6BBF8E'] : d.src === 'sb' ? ['Systembolaget', '#22312A', '#6BBF8E'] : ['Uppskattat', '#3a2a1a', '#E8C27A'];
+  const ticks = [lo, Math.round(lo + span / 3), Math.round(lo + span * 2 / 3), hi];
+  return `<div class="card dwin"><div class="dwh"><b>Drickfönster</b><span class="dsrc" style="background:${lab[1]};color:${lab[2]}">${lab[0]}</span></div>
+    <div class="dbig">${d.from || '?'} – ${d.to || '?'}${late ? ` · <span style="color:#E8B4A0">${st.k === 'past' ? 'drick nu' : 'drick snart'}</span>` : ''}</div>
+    <div class="dtl"><i class="db"></i><i class="dw" style="left:${pct(from)}%;width:${Math.max(2, pct(to) - pct(from))}%;${late ? 'background:#E8B4A0' : ''}"></i><i class="dn" style="left:${pct(YEAR)}%"></i><span class="dnl" style="left:${pct(YEAR)}%">nu</span></div>
+    <div class="dax">${ticks.map(t => `<span>${t}</span>`).join('')}</div>
+    ${d.why && d.why.length ? `<div class="dwhy">${d.src === 'sb' ? 'Hämtat från beskrivningen: <b>"' + esc(d.why[0]) + '"</b>' : d.src === 'guess' ? 'Uppskattat utifrån:</div><div>' + d.why.map(x => `<span class="dchip">${esc(x)}</span>`).join('') : ''}</div>` : d.src === 'guess' ? '<div class="dwhy">Uppskattat från årgång och vintyp.</div>' : ''}
+    <button class="dedit" data-a="winEdit" data-id="${w.id}">Ändra själv ›</button></div>`;
 }
 function drinkStatus(w) {
   const d = windowOf(w); if (!d) return {k:'none', t:'Drickfönster saknas'};
@@ -1112,6 +1152,7 @@ function vWinePage(w) {
   <h1 class="serif" style="margin:4px 0;font-size:30px">${esc(w.name)}</h1>
   <div class="mut">${esc([w.producer, origin(w), w.vintage].filter(Boolean).join(' · '))}</div>
   <div class="row wrap" style="margin:14px 0"><button class="tag" style="min-height:32px;padding:4px 12px;background:${st.k === 'soon' || st.k === 'past' ? '#7a6330' : '#22392C'}" data-a="winEdit" data-id="${w.id}">${esc(st.t)} · Ändra ${IC.edit.replace('<svg', '<svg style="width:14px;display:inline;vertical-align:-2px"')}</button>${avg ? `<span class="tag">★ ${avg.toFixed(1).replace('.', ',')} snittbetyg</span>` : ''}${(w.cats || []).map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>
+  ${windowCard(w)}
   <div class="row wrap" style="margin-bottom:16px">${bs.length ? `<button class="btn pri" data-a="goWine" data-id="${w.id}">Visa i förvaringen ${IC.pin}</button><button class="btn" data-a="drinkWine" data-id="${w.id}">Avnjuten ${IC.glass}</button>` : ''}<button class="btn" data-a="moreBottles" data-id="${w.id}">Fler flaskor ${IC.plus}</button></div>
   <div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Flaskor (${bs.length})</h3>${bs.length ? bs.map(b => `<button class="loc" style="display:flex" data-a="goBottle" data-id="${b.id}">${IC.pin}${esc(locText(b))}</button>`).join('') : '<div class="mut sm">Inga flaskor i förvaringen.</div>'}</div>
   ${stockSlot(w, 'card')}
@@ -1607,6 +1648,7 @@ function sbToWine(p, ean) {
   const w = blankWine();
   Object.assign(w, {name: p.name || '', producer: p.producer || '', vintage: p.vintage || '', type: TYPE[p.type] ? p.type : 'rott', style: p.style || '', country: p.country || '', region: p.region || '', grape: p.grape || '', volume: p.volume || 750, abv: p.abv || '', price: p.price || '', artnr: p.artnr || '', ean: ean || '', desc: p.desc || '', imgUrl: p.imgUrl || '', imgUrl2: p.imgUrl2 || '', sbId: p.sbId || '', organic: !!p.organic, src: p.src || 'sb', vivinoUrl: p.vivinoUrl || '', rating: p.rating || null});
   const pp = p.profile || {}; w.profile = {body: pp.body || '', tannin: pp.tannin || '', sweet: pp.sweet || '', acid: pp.acid || ''};
+  if (p.storage) w.storage = p.storage;
   w.food = (p.food || []).filter(f => FOODS.includes(f));
   return w;
 }
@@ -1913,7 +1955,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.8.1';
+const APP_VERSION = '3.8.2';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
