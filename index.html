@@ -238,6 +238,16 @@ nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:re
 .hm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hm-st{background:var(--card);border-radius:14px;padding:12px 14px}.hm-st b{display:block;font-size:22px}.hm-st span{font-size:13px;color:var(--mut)}
 .nwl{display:flex;gap:12px;align-items:center;width:100%;background:#22312A;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:left;color:var(--ink)}
 .nwl .p{position:relative;display:block;width:44px;height:84px;flex:none}.nwl .p img,.nwl .p svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.nwl b{display:block;font-size:15px}.nwl span{font-size:13px;color:#b9c4bd}
+.mtog{display:flex;background:var(--card);border-radius:12px;padding:3px;margin:4px 0 14px}.mtog button{flex:1;padding:10px;border-radius:9px;font-weight:600;color:var(--mut)}.mtog button.on{background:#3A3135;color:var(--ink)}
+.cbox{margin-bottom:12px}.cbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.cbh b{font-size:17px}
+.cbig{display:flex;align-items:baseline;gap:8px}.cbig b{font-size:34px;line-height:1}
+.cstack{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 8px}.clg{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--mut)}.clg span{display:inline-flex;align-items:center;gap:5px}.clg i{width:9px;height:9px;border-radius:50%}
+.cfill{display:flex;justify-content:space-between;margin-top:14px;font-size:14px}.cbar{height:8px;border-radius:4px;background:#3A3135;overflow:hidden;margin-top:6px}.cbar i{display:block;height:100%;background:#C9A45C}
+.c3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.c3 div{background:var(--bg);border-radius:10px;padding:10px 4px}.c3 b{display:block;font-size:22px}.c3 span{font-size:13px;color:var(--mut)}
+.hbar{display:flex;align-items:center;gap:10px;width:100%;padding:6px 0;color:var(--ink);font-size:15px;text-align:left}.hbar>span:first-child{width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbar .t{flex:1;height:8px;background:#3A3135;border-radius:4px;overflow:hidden}.hbar .t i{display:block;height:100%;background:#6BBF8E}.hbar em{font-style:normal;width:26px;text-align:right;color:var(--mut)}
+.cmore{color:#6BBF8E;font-size:14px;margin-top:6px}
+.cblend{margin:4px 0 4px 10px;border-left:2px solid #8E7FB5;padding-left:10px}.cblend button{display:block;width:100%;text-align:left;padding:5px 0;color:var(--ink)}.cblend b{display:block;font-size:14px}.cblend span{font-size:13px;color:var(--mut)}
+.cyr{display:flex;align-items:flex-end;gap:5px;height:104px;padding-top:4px}.cyr div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cyr i{display:block;width:100%;background:#6BBF8E;border-radius:3px 3px 0 0}.cyr small{font-size:12px;color:var(--mut);margin-top:4px}.cyr .cnum{font-size:11px;color:var(--mut);margin-bottom:2px}
 .tcks{display:flex;justify-content:space-around;text-align:center;gap:6px}.tck{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1}.tck svg{width:64px;height:64px}.tck b{font-size:17px}.tck span{font-size:13px;color:var(--mut)}
 .chip:has(.fico){display:inline-flex;align-items:center;gap:6px}.fico{width:20px;height:20px;flex:none;color:#6BBF8E;display:inline-block}.chip.on .fico{color:#fff}.chip.on .fico{color:#fff}
 .pbar{height:8px;border-radius:4px;background:#463B3E;overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc2)}
@@ -861,6 +871,11 @@ function vForv() {
   }
   if (!UI.section && !UI.wall && !UI.edit) { let n = 0, cap = 0; const bt = {}; p.sections.forEach(x => { const c = sectionCount(x); n += c.n; cap += c.cap; x.racks.forEach(r => bottlesIn(r.id).forEach(b => { const t = (wineOf(b) || {}).type || 'rott'; bt[t] = (bt[t] || 0) + 1; })); });
     h += `<div class="pline"><b>${n} ${n === 1 ? 'flaska' : 'flaskor'}</b><span class="mut"> · ${Math.max(0, cap - n)} lediga</span><span class="legend">${Object.keys(TYPE).filter(t => bt[t]).map(t => `<span><i style="background:${esc(typeColor(t))}"></i>${bt[t]}</span>`).join('')}</span></div>`; }
+  const topLevel = !UI.section && !UI.wall && !UI.edit && !UI.sel && !UI.placing;
+  if (topLevel) {
+    h += `<div class="mtog" role="tablist"><button role="tab" class="${UI.forvMode !== 'room' ? 'on' : ''}" data-a="forvMode" data-v="inn" aria-selected="${UI.forvMode !== 'room'}">Innehåll</button><button role="tab" class="${UI.forvMode === 'room' ? 'on' : ''}" data-a="forvMode" data-v="room" aria-selected="${UI.forvMode === 'room'}">Rummet</button></div>`;
+    if (UI.forvMode !== 'room') return h + vContent(p);
+  }
   if (UI.edit && (UI.section || UI.wall)) h += `<div class="editbar"><div class="sp"><b>Redigeringsläge</b><div class="sm">Här möblerar du om ställ. Flaskorna följer med.</div></div><button class="btn pri" data-a="editToggle">Klar ${IC.check}</button></div>`;
   const pr = pendingRatings().filter(h => !h.snooze)[0];
   if (pr && S.settings.remindRating && !UI.edit && !UI.sel && !UI.section && !(cloud() && ROLE === 'reader')) {
@@ -872,6 +887,50 @@ function vForv() {
   if (!UI.section || !p.sections.find(s => s.id === UI.section)) { UI.section = null; h += UI.wall && WALLS[UI.wall] ? vWall(p, UI.wall) : vSections(p); }
   else h += vSection(p, p.sections.find(s => s.id === UI.section));
   return h;
+}
+// Innehåll: summering av allt i förvaringen (öppnas först). Rummet är den uppbyggda vyn.
+function vContent(p) {
+  const bs = p.sections.flatMap(x => x.racks.flatMap(r => bottlesIn(r.id)));
+  let cap = 0; p.sections.forEach(x => { cap += sectionCount(x).cap; });
+  const placed = p.sections.reduce((a, x) => a + sectionCount(x).n, 0);
+  if (!bs.length) return `<div class="empty"><p class="mut">Här finns inga flaskor än. Lägg till vin under Lägg till, eller bygg om under Rummet.</p></div>`;
+  const ws = bs.map(b => S.wines[b.wineId]).filter(Boolean), uniq = new Set(ws.map(w => w.id));
+  const card = (t, right, body) => `<div class="card cbox">${t ? `<div class="cbh"><b>${t}</b>${right != null ? `<span class="mut">${right}</span>` : ''}</div>` : ''}${body}</div>`;
+  // Typer
+  const types = {}; ws.forEach(w => { const t = w.type || 'rott'; types[t] = (types[t] || 0) + 1; });
+  const tk = Object.keys(TYPE).filter(t => types[t]);
+  let out = card('', null, `<div class="cbig"><b>${bs.length}</b><span class="mut">${bs.length === 1 ? 'flaska' : 'flaskor'} · ${uniq.size} ${uniq.size === 1 ? 'vin' : 'olika viner'}</span></div>
+    <div class="cstack">${tk.map(t => `<i style="flex:${types[t]};background:${esc(typeColor(t))}"></i>`).join('')}</div>
+    <div class="clg">${tk.map(t => `<span><i style="background:${esc(typeColor(t))}"></i>${esc(TYPE[t].s || TYPE[t].n)} ${types[t]}</span>`).join('')}</div>
+    ${cap ? `<div class="cfill"><span class="mut">Platser</span><span><b>${placed}</b> av ${cap} · ${Math.max(0, cap - placed)} lediga</span></div><div class="cbar"><i style="width:${Math.min(100, Math.round(placed / cap * 100))}%"></i></div>` : ''}`);
+  // Drickstatus
+  const ds = {now: 0, ready: 0, keep: 0}; ws.forEach(w => { const k = drinkStatus(w).k; if (k === 'past' || k === 'soon') ds.now++; else if (k === 'notyet') ds.keep++; else ds.ready++; });
+  out += card('Drickstatus', null, `<div class="c3"><div><b style="color:#E8B4A0">${ds.now}</b><span>Drick nu</span></div><div><b>${ds.ready}</b><span>Redo</span></div><div><b>${ds.keep}</b><span>Spara</span></div></div>`);
+  // Staplar
+  const bars = (list, k, max) => { const top = list[0] ? list[0][1] : 1; return list.slice(0, max).map(([n, c, extra]) => `<button class="hbar" data-a="${extra ? 'blendOpen' : 'contentFilt'}" data-k="${k}" data-v="${esc(n)}"><span>${esc(n)}</span><span class="t"><i style="width:${Math.round(c / top * 100)}%${extra ? ';background:#8E7FB5' : ''}"></i></span><em>${c}</em></button>`).join(''); };
+  const cnt = {}; ws.forEach(w => { if (w.country) cnt[w.country] = (cnt[w.country] || 0) + 1; });
+  const cl = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  if (cl.length) out += card('Länder', cl.length, bars(cl, 'country', UI.cAllCountry ? 99 : 6) + (cl.length > 6 && !UI.cAllCountry ? `<button class="cmore" data-a="cAll" data-v="Country">Visa alla ${cl.length} ›</button>` : ''));
+  const gr = {}, blends = []; ws.forEach(w => { const g = (w.grape || '').split(/[,/&+]| och /).map(x => x.trim()).filter(Boolean); if (g.length > 1) blends.push(w); else if (g.length) gr[g[0]] = (gr[g[0]] || 0) + 1; });
+  let gl = Object.entries(gr).sort((a, b) => b[1] - a[1]);
+  if (gl.length || blends.length) {
+    const shown = UI.cAllGrape ? gl : gl.slice(0, 6);
+    let body = bars(shown, 'grape', 99);
+    if (blends.length) { const mx = Math.max(gl[0] ? gl[0][1] : 1, blends.length); body += `<button class="hbar" data-a="blendOpen"><span>Blandning</span><span class="t"><i style="width:${Math.round(blends.length / mx * 100)}%;background:#8E7FB5"></i></span><em>${blends.length}</em></button>`;
+      if (UI.blendOpen) { const seen = new Set(); body += `<div class="cblend">${blends.filter(w => !seen.has(w.id) && seen.add(w.id)).map(w => `<button data-a="openWine" data-id="${w.id}"><b>${esc(w.name)}${w.vintage ? ' ' + esc(w.vintage) : ''}</b><span>${esc(w.grape)}</span></button>`).join('')}</div>`; } }
+    if (gl.length > 6 && !UI.cAllGrape) body += `<button class="cmore" data-a="cAll" data-v="Grape">Visa alla ${gl.length} ›</button>`;
+    out += card('Druvor', gl.length + (blends.length ? ' + blandningar' : ''), body + (blends.length ? `<p class="sm mut" style="margin:8px 0 0">Viner med flera druvor räknas som Blandning.</p>` : ''));
+  }
+  // Årgångar
+  const yrs = ws.map(w => +w.vintage).filter(v => v > 1900 && v < 2100);
+  if (yrs.length) {
+    const mx = Math.max(...yrs), mn = Math.max(Math.min(...yrs), mx - 11), cut = Math.min(...yrs) < mn;
+    const bins = []; if (cut) bins.push(['≤' + String(mn - 1).slice(2), yrs.filter(v => v < mn).length]);
+    for (let y = mn; y <= mx; y++) bins.push([String(y).slice(2), yrs.filter(v => v === y).length]);
+    const top = Math.max(...bins.map(b => b[1]));
+    out += card('Årgångar', Math.min(...yrs) + (Math.min(...yrs) !== mx ? '–' + mx : ''), `<div class="cyr">${bins.map(([l, n]) => `<div><span class="cnum">${n || ''}</span><i style="height:${n ? Math.max(6, Math.round(n / top * 64)) : 0}px"></i><small>${l}</small></div>`).join('')}</div>${yrs.length < ws.length ? `<p class="sm mut" style="margin:8px 0 0">${ws.length - yrs.length} utan årgång.</p>` : ''}`);
+  }
+  return out;
 }
 const WALLS = {left:'Vänster vägg', back:'Bakre vägg', right:'Höger vägg', free:'Fristående'};
 const wallOf = s => WALLS[s.wall] ? s.wall : 'right';
@@ -1854,7 +1913,7 @@ function vScan(a) {
 }
 
 /* ---------- versioner ---------- */
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.8.1';
 let FN_VER = '';
 function checkFnVersion() {
   if (!SB || FN_VER) return;
@@ -2039,7 +2098,7 @@ function createPlace(name, tpl) {
   const p = {id: uid(), name, kind: tpl, sections: []}; S.places.push(p);
   UI.place = p.id; UI.section = null; UI.wall = null; UI.tab = 'forv';
   const grid = (x, y) => ({id: uid(), name: '', kind:'grid', x, y});
-  if (tpl === 'cellar') { UI.edit = true; return; }
+  if (tpl === 'cellar') { UI.edit = true; UI.forvMode = 'room'; return; }
   const s = {id: uid(), name, wall:'free', racks: [tpl === 'fridge' ? grid(6, 6) : tpl === 'cabinet' ? grid(4, 4) : {id: uid(), name:'Fri förvaring', kind:'free', cap:12}]};
   p.sections.push(s); UI.section = s.id;
 }
@@ -2215,6 +2274,7 @@ function act(a, id, v, t, e) {
     case 'tab': if (v === 'forv' && UI.tab === 'forv' && !UI.wine && !UI.settings) { navReset(); UI.section = null; UI.wall = null; UI.flash = []; }
                 // Lämnar man Lägg till medan skanningen väntar på en streckkod börjar Lägg till om från början nästa gång.
                 if (UI.tab === 'add' && v !== 'add' && UI.add && UI.add.step === 'scan' && !UI.add.ean) { UI.add = null; CAM.err = ''; }
+                if (v === 'forv' && UI.tab !== 'forv') UI.forvMode = 'inn';
                 UI.tab = v; UI.ov = null; UI.wine = null; UI.settings = false; if (v !== 'forv') { UI.sel = null; UI.placing = null; } if (v === 'add' && !UI.add) UI.add = null; render(); window.scrollTo(0, 0); break;
     case 'settings': UI.settings = true; renderOv(); break;
     case 'closeSettings': UI.settings = false; render(); break;
@@ -2228,10 +2288,10 @@ function act(a, id, v, t, e) {
     case 'deletePlace': { const p = curPlace(); const n = p.sections.reduce((a2, s) => a2 + s.racks.reduce((b2, r) => b2 + bottlesIn(r.id).length, 0), 0); confirmDlg(`Ta bort ${p.name}?`, n ? `${n} flaskor hamnar bland oplacerade.` : 'Platsen är tom.', 'Ta bort', () => { p.sections.forEach(s => s.racks.forEach(r => bottlesIn(r.id).forEach(b => b.loc = null))); S.places = S.places.filter(x => x !== p); UI.place = null; }, true); break; }
     case 'editToggle': {
       if (cloud() && UI.place && SNAP && SNAP.places[UI.place]) {
-        if (!UI.edit) { SB.rpc('acquire_edit_lock', {p: UI.place}).then(({data, error}) => { if (error && !isNetErr(error)) { toast('Redigeringsläget kunde inte startas.'); return; } if (data === false) { toast('Någon annan redigerar den här förvaringsplatsen just nu. Försök igen om en stund.'); return; } UI.edit = true; UI.sel = null; UI.placing = null; clearInterval(lockT); const pl = UI.place; lockT = setInterval(() => SB.rpc('acquire_edit_lock', {p: pl}), 60000); render(); }); break; }
+        if (!UI.edit) { SB.rpc('acquire_edit_lock', {p: UI.place}).then(({data, error}) => { if (error && !isNetErr(error)) { toast('Redigeringsläget kunde inte startas.'); return; } if (data === false) { toast('Någon annan redigerar den här förvaringsplatsen just nu. Försök igen om en stund.'); return; } UI.edit = true; UI.forvMode = 'room'; UI.sel = null; UI.placing = null; clearInterval(lockT); const pl = UI.place; lockT = setInterval(() => SB.rpc('acquire_edit_lock', {p: pl}), 60000); render(); }); break; }
         clearInterval(lockT); SB.rpc('release_edit_lock', {p: UI.place}).then(() => {}, () => {});
       }
-      UI.edit = !UI.edit; UI.sel = null; UI.placing = null; render(); break; }
+      UI.edit = !UI.edit; if (UI.edit) UI.forvMode = 'room'; UI.sel = null; UI.placing = null; render(); break; }
     case 'newSection': { const p = curPlace(); const wl = WALLS[v] ? v : (UI.wall || 'right'); UI.ov = {k:'text', title:`Ny sektion – ${WALLS[wl]}`, ph:'Sektion ' + (p.sections.length + 1), val:'Sektion ' + (p.sections.length + 1), fn: x => { const s = {id: uid(), name: x, wall: wl, racks: []}; p.sections.push(s); UI.section = s.id; }}; renderOv(); break; }
     case 'openWall': if (!UI.wall || UI.section) navPush(); UI.wall = v; UI.section = null; render(); window.scrollTo(0, 0); break;
     case 'navBack': if (navPushed > 0) history.back(); else navBack(); break;
@@ -2333,6 +2393,10 @@ function act(a, id, v, t, e) {
     case 'ocrWrite': if (UI.add) { UI.add.ocr = null; UI.add.vivAsk = true; ocrNavOff(); render(); setTimeout(() => { const el = $('#vivq'); if (el) { el.focus(); el.scrollIntoView({block: 'center'}); } }, 50); } break;
     case 'ocrWord': { const o = UI.add && UI.add.ocr, x = o && o.words[+v]; if (!x) break; x.on = !x.on; t.classList.toggle('on', x.on); const el = $('#vivq'); if (el) { el.value = ocrText(o.words); UI.add.vivq = el.value; } break; }
     case 'ocrSb': { const q = (($('#vivq') || {}).value || '').trim(); if (q.length < 2) { toast('Skriv vinets namn först.'); break; } UI.add.vivq = q; const el = $('#sbq'); if (el) { el.value = q; sbSearchUi(); } break; }
+    case 'forvMode': UI.forvMode = v; render(); window.scrollTo(0, 0); break;
+    case 'cAll': UI['cAll' + v] = true; render(); break;
+    case 'blendOpen': UI.blendOpen = !UI.blendOpen; render(); break;
+    case 'contentFilt': { const k = t.dataset.k; UI.filt = {country:[], grape:[], food:[], place: UI.place ? [UI.place] : [], drunk:false}; UI.filt[k] = [v]; UI.tab = 'viner'; render(); window.scrollTo(0, 0); break; }
     case 'newsAll': UI.newsType = ''; UI.ov = {k: 'news'}; navPush(); renderOv(); fillStock(); break;
     case 'newsType': UI.newsType = v; renderOv(); fillStock(); break;
     case 'newsWine': { const back = UI.ov && UI.ov.k === 'news' ? 'news' : null; if (!UI.ov) navPush(); UI.ov = {k: 'nwine', id, back}; renderOv(); fillStock(); break; }
