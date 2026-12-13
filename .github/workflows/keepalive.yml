@@ -1,0 +1,29 @@
+name: Håll Supabase vaken
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pinga databasen
+        env:
+          URL: https://erbjqftxyqzwamtrxyax.supabase.co
+          KEY: sb_publishable_Tztuv04y0Jd_Du6EiLyhYQ_cYY0KJ2l
+        run: |
+          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/keepalive" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "Svar: $(cat /tmp/r.txt) (HTTP $code)"
+          test "$code" = "200"
+      - uses: actions/checkout@v4
+      - name: Håll schemat aktivt
+        run: |
+          if [ "$(date -u +%d)" -le 03 ]; then
+            date -u > .github/keepalive.txt
+            git config user.name "keepalive"
+            git config user.email "keepalive@users.noreply.github.com"
+            git add .github/keepalive.txt
+            git commit -m "Keepalive" && git push || true
+          fi
